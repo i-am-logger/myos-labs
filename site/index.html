@@ -100,7 +100,17 @@
   .showcase { box-sizing: border-box; position: relative; max-width: calc(1480px + (100vw - 1480px) * var(--dock, 0)); margin: 0 auto; padding: 22px max(3vw, 16px) 28px; }
   .showcase h2 { margin: 0; text-align: center; font-size: clamp(34px, 4.6vw, 60px); line-height: 1.05;
                  letter-spacing: -0.015em; font-weight: 650; color: var(--ink);
-                 text-shadow: 0 0 18px var(--glow), 0 0 42px var(--glow); }
+                 text-shadow: 0 0 18px var(--glow), 0 0 42px var(--glow);
+                 /* it docks under the bar and stays; the cards pass beneath it */
+                 position: sticky; top: calc(20px + 0.35 * var(--dockw, 170px)); z-index: 8;
+                 padding: 10px 0 12px; margin-inline: calc(-1 * max(3vw, 16px)); }
+  .showcase h2::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+                 background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--line);
+                 backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: var(--dock, 0); }
+  /* the bend: letters sag or bow along a parabola, k = 1 - x² across the word, by --bend px */
+  @property --bend { syntax: "<number>"; inherits: true; initial-value: 0; }
+  .showcase h2 .ch { display: inline-block; white-space: pre;
+                     transform: translateY(calc(var(--bend) * var(--k) * 1px)) scaleY(calc(1 - var(--bend) * var(--k) * 0.004)); }
   /* the cue: baud's prompt turned down, its cursor under it */
   .cue { display: block; margin: clamp(6px, 1.2vh, 12px) auto clamp(14px, 2.4vh, 26px); padding: 6px; border: 0;
          background: none; cursor: pointer; color: var(--ink); opacity: calc(1 - var(--dock, 0));
@@ -432,8 +442,8 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     const room = Math.max(0, innerHeight - 80 - (inkBottom + gap + drop));
     hero.style.height = Math.max(0, inkBottom + gap + Math.min(drop, room) - title.offsetTop) + "px";
     // and the section under it is tall enough for the second stop to be reached on any window
-    const bar = 20 + 0.35 * Math.min(200, Math.max(140, innerWidth * 0.14));
-    showcase.style.minHeight = Math.max(0, innerHeight - bar + 10 - footer.offsetHeight) + "px";
+    const pad = parseFloat(getComputedStyle(showcase).paddingTop);
+    showcase.style.minHeight = Math.max(0, innerHeight - (20 + 0.35 * Math.min(200, Math.max(140, innerWidth * 0.14))) + pad - footer.offsetHeight) + "px";
   };
   function logoTop(big) { return Math.max(8, innerHeight * 0.40 - big * ASPECT / 2); }
   const update = () => {
@@ -456,10 +466,10 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   const queue = () => { if (!frame) frame = requestAnimationFrame(update); };
 
   // one gesture moves between the two stops: the mark at the top, and the projects under the dock
-  function snapPoint() {
-    const bar = 20 + 0.35 * Math.min(200, Math.max(140, innerWidth * 0.14));
-    return Math.max(0, showcase.offsetTop - bar + 10);   // the heading lands 12px under the bar
-  }
+  // the heading's sticky top is the bar's height; the second stop puts it exactly there
+  const barHeight = () => 20 + 0.35 * Math.min(200, Math.max(140, innerWidth * 0.14));
+  const titleTop = () => showcase.offsetTop + parseFloat(getComputedStyle(showcase).paddingTop);
+  function snapPoint() { return Math.max(0, titleTop() - barHeight()); }
   let gliding = false;
   const GLIDE_MS = 560;
   const glide = (top) => {
@@ -499,6 +509,34 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     if (Math.abs(dy) > 30) step(Math.sign(dy));
   }, { passive: true });
   addEventListener("scroll", queue, { passive: true });
+
+  // "Our projects" bends when it docks: a damped spring, b(t) = -A·e^(-t/τ)·cos(ωt), its middle carried
+  // up past the bar line by its own momentum, then settling
+  {
+    const chars = [...title.textContent];
+    title.setAttribute("aria-label", title.textContent);
+    title.replaceChildren(...chars.map((c, i) => {
+      const x = chars.length > 1 ? (2 * i) / (chars.length - 1) - 1 : 0, s = document.createElement("span");
+      s.className = "ch"; s.textContent = c; s.style.setProperty("--k", (1 - x * x).toFixed(3)); s.setAttribute("aria-hidden", "true");
+      return s;
+    }));
+    let stuck = false;
+    const bend = () => {
+      if (calm.matches) return;
+      const A = Math.min(22, title.offsetHeight * 0.3), frames = [];
+      for (let i = 0; i <= 24; i++) {
+        const t = i / 24 * 0.75;
+        frames.push({ "--bend": -A * Math.exp(-t / 0.16) * Math.cos(2 * Math.PI * t / 0.3) });
+      }
+      frames[frames.length - 1]["--bend"] = 0;
+      title.animate(frames, { duration: 750, easing: "linear" });
+    };
+    addEventListener("scroll", () => {
+      const now = title.getBoundingClientRect().top <= barHeight() + 0.5 && scrollY > 0;
+      if (now && !stuck) { bend(); title.dataset.bends = +(title.dataset.bends || 0) + 1; }
+      stuck = now;
+    }, { passive: true });
+  }
   addEventListener("resize", () => { fitRunway(); queue(); });
   document.querySelector(".cue").addEventListener("click", () => step(1));
   logo.addEventListener("click", () => {
