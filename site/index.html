@@ -41,14 +41,15 @@
   }
   footer {
     position: fixed; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom));
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
-    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
-    color: #6B7079; text-align: center; padding: 0 16px;
+    display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 16px;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #3A3F48;
   }
-  footer a { color: #0891B2; text-decoration: none; }
+  footer img { width: 56px; height: 56px; border-radius: 50%; flex: none; display: block; }
+  footer div { display: flex; flex-direction: column; text-align: left; }
+  footer a { color: #0E7490; text-decoration: none; }
   footer a:hover, footer a:focus-visible { text-decoration: underline; }
   @media (prefers-color-scheme: dark) {
-    footer { color: #8A8F98; }
+    footer { color: #D2D6DC; }
     footer a { color: #22D3EE; }
   }
 </style>
@@ -57,8 +58,11 @@
 <canvas id="field" aria-hidden="true"></canvas>
 <main id="logo"><img src="myos.svg" alt="m'yos Labs"></main>
 <footer>
-  <a href="https://github.com/i-am-logger/myos-labs">github.com/i-am-logger/myos-labs</a>
-  <span>Copyright © 2026 i-am-logger · CC BY-NC-SA 4.0</span>
+  <img src="avatar.png" alt="i-am-logger" width="56" height="56">
+  <div>
+    <a href="https://github.com/i-am-logger/myos-labs">github.com/i-am-logger/myos-labs</a>
+    <span>Copyright © 2026 i-am-logger · CC BY-NC-SA 4.0</span>
+  </div>
 </footer>
 
 <script>
