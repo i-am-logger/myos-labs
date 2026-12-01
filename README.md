@@ -10,7 +10,7 @@ m'yos Labs is the umbrella for i-am-logger's open-source projects.
 
 | project | what it is |
 | --- | --- |
-| [mynixos](https://github.com/i-am-logger/mynixos) | NixOS and nix-darwin from one module tree: a `my.*` module API with defaults that work, and `mkDefault` wherever a host should have the last word. |
+| [myos](https://github.com/i-am-logger/mynixos) | NixOS and nix-darwin from one module tree: a `my.*` module API with defaults that work, and `mkDefault` wherever a host should have the last word. |
 | [vogix](https://github.com/i-am-logger/vogix) | A NixOS UX subsystem for unified desktop appearance and behavior: define colors, fonts, keybindings and window rules once, and vogix generates the configs for every application. Runtime theme switching, an ontology-driven keyboard engine, and a Hyprland desktop shell. |
 | [baud](https://github.com/baud-terminal/baud) | The terminal with character. A terminal emulator for macOS and Linux (Wayland) that draws every character a program sends, right and in time, on the GPU through Vulkan or on the CPU. |
 | [pr4xis](https://github.com/i-am-logger/pr4xis) | Axiomatic intelligence: derives the next claim from accepted axioms instead of predicting the next token. Runs entirely in the browser at [pr4xis.dev](https://pr4xis.dev). |

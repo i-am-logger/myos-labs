@@ -97,9 +97,14 @@ def svg(theme, caps=False, blink=True, size=(1200, 600), labs=None, accent=None,
         maxy = maxy + 150
     # ink box: left of m (b[0] of m ~ 75 but use 0-based glyph ink), swoosh top, tail foot
     minx, maxx, miny = B.glyph("m", 0)[2][0], right, -935
-    W, H = size
     cw, ch = maxx - minx, maxy - miny
-    s = min(0.8 * W / cw, 0.7 * H / ch)
+    if size is None:  # tight: the canvas is the ink plus a 2% margin
+        W = 1200
+        s = 0.96 * W / cw
+        H = round(ch * s / 0.96)
+    else:
+        W, H = size
+        s = min(0.8 * W / cw, 0.7 * H / ch)
     tx = W / 2 - s * (minx + cw / 2)
     ty = H / 2 - s * (miny + ch / 2)
     bg = f'<rect width="{W}" height="{H}" fill="{ground}"/>' if ground else ''
@@ -108,17 +113,18 @@ def svg(theme, caps=False, blink=True, size=(1200, 600), labs=None, accent=None,
             f'<g transform="translate({tx:.1f},{ty:.1f}) scale({s:.4f})">' + "".join(parts) + '</g></svg>')
 
 
-def auto_svg():
-    """One SVG that follows prefers-color-scheme: stacked Labs layout, transparent."""
+def auto_svg(labs="stack", size=(1200, 600)):
+    """One SVG that follows prefers-color-scheme, transparent: m'yos Labs (stacked), or m'yos with labs=None."""
     import re
     THEMES["auto"] = (None, "#000001", "#000002", "#000003")
     saved, NEON["light"] = NEON["light"], "#000004"
-    s = svg("auto", labs="stack", hot=True)
+    s = svg("auto", labs=labs, hot=labs == "stack", size=size)
     NEON["light"] = saved
     del THEMES["auto"]
     s = s.replace('class="cur"', 'class="cur c"').replace(' fill="#000003"', '')
     s = (s.replace('fill="#000001"', 'class="w"').replace('fill="#000002"', 'class="k"')
-          .replace('fill="#000004"', 'class="l"').replace(' width="1200" height="600"', ''))
+          .replace('fill="#000004"', 'class="l"'))
+    s = re.sub(r' width="1200" height="\d+"', '', s, count=1)
     assert not re.search("#00000[1-4]", s)
     css = ("<style>"
            ".w{fill:#A9AEB7}.k{fill:#0891B2}.l{fill:#0891B2}.c{fill:#F4A32C}"
@@ -142,3 +148,9 @@ if __name__ == "__main__":
     auto = auto_svg()
     open(out("logos", "myos-labs-auto.svg"), "w").write(auto)
     open(out("site", "myos.svg"), "w").write(auto)
+    word = auto_svg(labs=None)
+    open(out("logos", "myos-auto.svg"), "w").write(word)
+    open(out("site", "projects", "myos.svg"), "w").write(word)
+    # tight, for terminals and icons: the ink and nothing else
+    open(out("logos", "myos-tight.svg"), "w").write(auto_svg(labs=None, size=None))
+    open(out("logos", "myos-labs-tight.svg"), "w").write(auto_svg(labs="stack", size=None))

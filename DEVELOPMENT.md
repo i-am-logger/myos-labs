@@ -7,6 +7,8 @@ The m'yos Labs mark and the [myoslabs.com](https://myoslabs.com) landing page, d
 | `site/` | the published page: `index.html`, `myos.svg`, `avatar.png`, three.js r170 vendored under `vendor/three/` (MIT, its `LICENSE` beside it) |
 | `site/projects/` | the showcase's media, taken from each project's repo: baud's plasma films and still lockups, pr4xis's logo, the vogix and rav demos (re-encoded from their GIFs) |
 | `logos/myos-labs-auto.svg` | the single logo: follows `prefers-color-scheme`, transparent ground |
+| `logos/myos-auto.svg` | the myos logo: m'yos without Labs, same rules |
+| `logos/myos-tight.svg`, `logos/myos-labs-tight.svg` | the same, cropped to the ink, for terminals and icons |
 | `logos/labs/` | m'yos Labs, stacked and inline, `myos` and `myOS`, six themes |
 | `logos/wordmark/` | m'yos without Labs, `myos` and `myOS`, six themes |
 | `tools/` | the generator for every SVG above |
