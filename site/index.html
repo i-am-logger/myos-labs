@@ -258,9 +258,10 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   const ns = "http://www.w3.org/2000/svg", f = document.createElementNS(ns, "filter");
   f.id = "neon"; f.setAttribute("x", "-40%"); f.setAttribute("y", "-120%");
   f.setAttribute("width", "180%"); f.setAttribute("height", "340%");
-  f.innerHTML = '<feGaussianBlur in="SourceGraphic" stdDeviation="18" result="t"/>' +
-    '<feGaussianBlur in="SourceGraphic" stdDeviation="60" result="w"/>' +
-    '<feMerge><feMergeNode in="w"/><feMergeNode in="w"/><feMergeNode in="t"/><feMergeNode in="t"/><feMergeNode in="SourceGraphic"/></feMerge>';
+  f.innerHTML = '<feGaussianBlur in="SourceGraphic" stdDeviation="10" result="t"/>' +
+    '<feGaussianBlur in="SourceGraphic" stdDeviation="30" result="w"/>' +
+    '<feComponentTransfer in="w" result="w"><feFuncA type="linear" slope=".6"/></feComponentTransfer>' +
+    '<feMerge><feMergeNode in="w"/><feMergeNode in="t"/><feMergeNode in="SourceGraphic"/></feMerge>';
   (svg.querySelector("defs") || svg.insertBefore(document.createElementNS(ns, "defs"), svg.firstChild)).append(f);
   document.getElementById("logo").replaceChildren(document.importNode(svg, true));
 }).catch(() => {}).finally(() => requestAnimationFrame(() => {
