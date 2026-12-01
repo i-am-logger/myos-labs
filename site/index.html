@@ -107,16 +107,15 @@
                  translate: 0 calc(-1 * var(--push, 0px)); scale: var(--sx, 1) var(--sy, 1); transform-origin: 50% 0; }
   .grid { -webkit-mask-image: linear-gradient(to bottom, transparent var(--cage, -999px), #000 calc(var(--cage, -999px) + 48px));
           mask-image: linear-gradient(to bottom, transparent var(--cage, -999px), #000 calc(var(--cage, -999px) + 48px)); }
-  /* the bend: letters sag or bow along a parabola, k = 1 - x² across the word, by --bend px */
-  @property --bend { syntax: "<number>"; inherits: true; initial-value: 0; }
   @property --sq { syntax: "<number>"; inherits: true; initial-value: 0; }
-  /* caged: the word is a beam in three-point bending, the bar pressing its middle, the projects holding its
-     ends. Each letter sits at --a = 2w(ξ) - 1 on the deflection curve (1 middle, -1 ends) and is moved by
-     --bend · --a. Where it touches (--cu at the bar, --cd on the projects) it flattens by --sq with its
-     area kept (incompressible: sx·sy = 1), top held at the bar, bottom held on the projects */
-  .showcase h2 .ch { display: inline-block; white-space: pre; --a: 0; --cu: .5; --cd: .5;
-    transform: translateY(calc(var(--bend) * var(--a) * 1px + (var(--cd) - var(--cu)) * var(--sq) * 0.5em))
-               scale(calc(1 / (1 - var(--sq))), calc(1 - var(--sq))); }
+  @property --lift { syntax: "<number>"; inherits: true; initial-value: 0; }
+  /* caged, the word is moved only by what touches it (see apply() below): the up arrow on the card pushes
+     its middle up along the beam curve, --lift · --w; where the middle is held at the bar it flattens by
+     --sq, its area kept (sx·sy = 1) and its top held; the whole word compresses by --sy between bar and card */
+  .showcase h2 .ch { display: inline-block; white-space: pre; --w: 0; --cu: 0;
+    --f: calc(var(--sq) * var(--cu));
+    transform: translateY(calc(-1 * var(--lift) * var(--w) * 1px - var(--f) * 0.525em))
+               scale(calc(1 / (1 - var(--f))), calc(1 - var(--f))); }
   /* the cue: baud's prompt turned down, its cursor under it */
   .cue { display: block; margin: clamp(6px, 1.2vh, 12px) auto clamp(14px, 2.4vh, 26px); padding: 6px; border: 0;
          background: none; cursor: pointer; color: var(--ink); opacity: calc(1 - var(--dock, 0));
@@ -198,7 +197,7 @@
   .back.on { visibility: visible; }
   html.outro .showcase h2 { visibility: hidden; }            /* it has jumped out of its cage */
   /* in the hollow under the arch's middle, where the word has risen off the projects */
-  .showcase h2 .up { position: absolute; bottom: calc(-0.6 * var(--bend, 0) * 1px - 14px); left: 50%; translate: -50% 0;
+  .showcase h2 .up { position: absolute; top: var(--arrow-top, 100%); left: 50%; translate: -50% 0;
                      filter: drop-shadow(0 0 4px var(--bg)) drop-shadow(0 0 2px var(--bg));
                      width: clamp(34px, 3vw, 46px); padding: 4px; border: 0; background: none; color: var(--ink);
                      cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
@@ -621,93 +620,88 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
       chars.forEach((c, i) => {
         const xi = Math.min(1, Math.max(0, (r[i].left + r[i].width / 2 - left) / width)), q = Math.min(xi, 1 - xi);
         const a = 2 * (3 * q - 4 * q ** 3) - 1;          // w(ξ) = 3ξ - 4ξ³ on [0, ½], mapped to -1..1
-        c.style.setProperty("--a", a.toFixed(4));
-        c.style.setProperty("--cu", ((1 + a) / 2).toFixed(4));   // how much its top is held by the bar
-        c.style.setProperty("--cd", ((1 - a) / 2).toFixed(4));   // how much its bottom is held by the projects
+        const w = (a + 1) / 2;                            // 0 at the ends, 1 in the middle
+        c.style.setProperty("--w", w.toFixed(4));
+        c.style.setProperty("--cu", (w ** 6).toFixed(4));   // how much it is pressed against the bar
       });
     };
     place(); addEventListener("resize", place);
     const wordWidth = () => title.style.setProperty("--word",
       (chars.at(-1).getBoundingClientRect().right - chars[0].getBoundingClientRect().left) + "px");
     wordWidth(); addEventListener("resize", wordWidth);
+    // Caged, it is moved only by what touches it, every frame, from where things are (no timed animation):
+    //  - the up arrow stands on the card under the word; as the projects rise it pushes the word's middle up,
+    //    the load of three-point bending, and the word bends along w(ξ), its ends left where they were
+    //  - the middle meets the bar: what the arrow pushes beyond that flattens the middle against the bar
+    //  - the card meets the ends too: the whole word is compressed between bar and card, area kept,
+    //    and once it is as flat as it gets it is pushed up under the bar
     let stuck = false;
     const grid = showcase.querySelector(".grid");
-    // held: the word bends into contact and squashes, both critically damped (ζ = 1): the fastest
-    // approach to rest with no overshoot, so it squeezes and holds, no bounce. Released: the same, back
-    const REST = 0.12;
-    let restGap = 0;
-    const bend = (from, to, v0) => {
-      const sqTo = to ? REST : 0;
-      const hold = () => { title.style.setProperty("--bend", to); title.style.setProperty("--sq", sqTo); };
-      title.getAnimations().forEach(a => a.cancel());
-      if (calm.matches) { hold(); return; }
-      const shape = spring(from, to, 0, 1, 5), squash = spring(to ? 0 : REST, sqTo, 0, 1, 4);
-      const T = 0.8, frames = [];
-      for (let i = 0; i <= 48; i++) {
-        const t = i / 48 * T;
-        frames.push({ "--bend": shape(t), "--sq": Math.max(-0.06, Math.min(0.38, squash(t))) });
-      }
-      frames[48] = { "--bend": to, "--sq": sqTo };
-      hold(); title.animate(frames, { duration: T * 1000, easing: "linear" });
-    };
-    // held, the middle reaches the bar and the ends reach the projects: measure the straight word's gaps,
-    // close the lower one to match the upper, and bend by that much
-    let held = -12;
-    // contact from the glyphs' own ink (canvas text metrics), not their boxes: the bend that brings the
-    // first letter's ink to the bar, and the pull that brings the projects to the lowest ink after bending
     const ink = document.createElement("canvas").getContext("2d");
-    const measure = () => {
-      title.getAnimations().forEach(a => a.cancel());
-      title.style.setProperty("--bend", 0); title.style.setProperty("--sq", 0);
+    let geo = null;                        // the straight word's ink, relative to the heading's top, at rest
+    const measureInk = () => {
+      const saved = ["--lift", "--sq", "--sy", "--sx", "--push"].map(k => [k, title.style.getPropertyValue(k)]);
+      saved.forEach(([k]) => title.style.removeProperty(k));
       const cs = getComputedStyle(title), size = parseFloat(cs.fontSize);
       ink.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       const box = ink.measureText("Hg"), asc = box.fontBoundingBoxAscent, desc = box.fontBoundingBoxDescent;
-      const line = parseFloat(cs.lineHeight) || size * 1.05, lead = (line - asc - desc) / 2;
-      const barBottom = document.querySelector(".dockbar").getBoundingClientRect().bottom;
-      let k = Infinity;
-      const letters = chars.filter(c => c.textContent.trim()).map(c => {
-        const r = c.getBoundingClientRect(), m = ink.measureText(c.textContent), base = r.top + lead + asc;
-        const a = parseFloat(c.style.getPropertyValue("--a"));
-        return { a, top: base - m.actualBoundingBoxAscent, bottom: base + m.actualBoundingBoxDescent };
+      const line = parseFloat(cs.lineHeight) || size * 1.05, lead = (line - asc - desc) / 2, top = title.getBoundingClientRect().top;
+      const L = chars.filter(c => c.textContent.trim()).map(c => {
+        const r = c.getBoundingClientRect(), m = ink.measureText(c.textContent), base = r.top - top + lead + asc;
+        return { w: parseFloat(c.style.getPropertyValue("--w")), top: base - m.actualBoundingBoxAscent, bottom: base + m.actualBoundingBoxDescent,
+                 left: r.left, right: r.right };
       });
-      // the middle rises by k·a: the first to reach the bar decides k
-      for (const l of letters) if (l.a > 0) k = Math.min(k, (l.top - barBottom) / l.a);
-      k = Math.max(4, k);
-      const lowest = Math.max(...letters.map(l => l.bottom - k * l.a));   // ends drop by k·|a|
+      const cx = innerWidth / 2, centre = L.find(l => l.left <= cx && l.right >= cx) ?? L[L.length >> 1];
+      const mid = L.filter(l => l.w > 0.85), ends = L.filter(l => l.w < 0.25);
+      // the arrow presses the letter over it: its bottom is where the push lands
+      geo = { midTop: Math.min(...mid.map(l => l.top)), midBottom: centre.bottom,
+              endBottom: Math.max(...ends.map(l => l.bottom)), top: Math.min(...L.map(l => l.top)) };
+      saved.forEach(([k, v]) => v && title.style.setProperty(k, v));
+    };
+    const cardUnder = (bar) => {
+      const cx = innerWidth / 2;
+      return [...grid.querySelectorAll(".card")].map(c => c.getBoundingClientRect())
+        .filter(c => c.left <= cx && c.right >= cx && c.bottom > bar).sort((a, b) => a.top - b.top)[0];
+    };
+    const arrowHeight = () => up.getBoundingClientRect().height || 30;
+    // at the second stop the projects sit where the arrow has just pressed the middle to the bar
+    const PRESS = 6;   // px the arrow has pushed past the middle meeting the bar, at rest
+    const settlePull = () => {
+      if (!geo) measureInk();
+      const bar = barHeight(), card = cardUnder(bar);
+      if (!card) return;
+      const want = bar + geo.midBottom + arrowHeight() - (geo.midTop + PRESS);
       const pull = parseFloat(showcase.style.getPropertyValue("--pull")) || 0;
-      showcase.style.setProperty("--pull", Math.max(0, pull + grid.getBoundingClientRect().top - lowest).toFixed(1) + "px");
-      held = -k;
-      requestAnimationFrame(() => {   // after the pull has moved the projects up
-        const bar = document.querySelector(".dockbar").getBoundingClientRect().bottom, t = title.getBoundingClientRect();
-        const cx = (t.left + t.right) / 2;
-        const under = [...grid.querySelectorAll(".card")].map(c => c.getBoundingClientRect())
-          .filter(c => c.left <= cx && c.right >= cx).sort((a, b) => a.top - b.top)[0];
-        restGap = under ? under.top - bar : 0;
-      });
+      showcase.style.setProperty("--pull", Math.max(0, pull + card.top - want).toFixed(1) + "px");
     };
-    const cage = () => {
-      const r = title.getBoundingClientRect(), now = r.top <= barHeight() + 1.5 && scrollY > 0;
+    const apply = () => {
+      const bar = barHeight(), h2top = showcase.getBoundingClientRect().top + parseFloat(getComputedStyle(showcase).paddingTop);
+      const now = h2top <= bar + 1.5 && scrollY > 0;
       title.classList.toggle("caged", now);
-      if (now && !stuck) { measure(); bend(0, held, 3.2); title.dataset.bends = +(title.dataset.bends || 0) + 1; }
-      if (!now && stuck) bend(held, 0, -1.5);
+      if (now && !stuck) settlePull();
       stuck = now;
-      // the cards fade out as they reach the caged heading
-      // squeezed between the bar and the card under it: as the cards come up, the gap closes, the word
-      // flattens into what is left (its area kept) and, flat as it gets, is pushed up under the bar
-      if (now && !title.getAnimations().length) {
-        const bar = document.querySelector(".dockbar").getBoundingClientRect().bottom, cx = (r.left + r.right) / 2;
-        const under = [...grid.querySelectorAll(".card")].map(c => c.getBoundingClientRect())
-          .filter(c => c.left <= cx && c.right >= cx && c.bottom > bar).sort((a, b) => a.top - b.top)[0];
-        // the whole word, arch and all, is compressed between the two plates: its height follows the gap,
-        // its top held at the bar, widening a little (area kept, up to 15%); below 35% it rides up under the bar
-        const g = under ? under.top - bar : restGap, k = restGap > 0 ? Math.min(1, g / restGap) : 1;
-        const sy = Math.max(0.35, k);
-        title.style.setProperty("--sy", sy.toFixed(4));
-        title.style.setProperty("--sx", Math.min(1.15, 1 / sy).toFixed(4));
-        title.style.setProperty("--push", Math.max(0, restGap * 0.35 - g).toFixed(1) + "px");
-      } else if (!now) { title.style.setProperty("--push", "0px"); title.style.setProperty("--sy", 1); title.style.setProperty("--sx", 1); }
-      grid.style.setProperty("--cage", "-999px");
+      if (!now || !geo) {
+        ["--lift", "--sq", "--push"].forEach(k => title.style.setProperty(k, 0));
+        title.style.setProperty("--sy", 1); title.style.setProperty("--sx", 1); return;
+      }
+      const card = cardUnder(bar), cardTop = card ? card.top : innerHeight;
+      const arrowTop = cardTop - arrowHeight();
+      // the arrow's push on the middle, and how much of it the bar lets the middle take
+      const push = Math.max(0, bar + geo.midBottom - arrowTop);
+      const lift = Math.min(push, geo.midTop), over = push - lift;
+      // the card meets the ends: the whole word is compressed into what is left, top held at the bar
+      const room = cardTop - bar, need = geo.endBottom;
+      const sy = Math.max(0.35, Math.min(1, room / need));
+      title.style.setProperty("--lift", lift.toFixed(2));
+      title.style.setProperty("--sq", Math.min(0.15, over / (geo.midBottom - geo.midTop)).toFixed(4));
+      title.style.setProperty("--sy", sy.toFixed(4));
+      title.style.setProperty("--sx", Math.min(1.15, 1 / sy).toFixed(4));
+      title.style.setProperty("--push", Math.max(0, need * 0.35 - room).toFixed(1) + "px");
+      title.style.setProperty("--arrow-top", (arrowTop - bar) / sy + "px");   // stands on the card
     };
+    const cage = () => { apply(); grid.style.setProperty("--cage", "-999px"); };
+    addEventListener("resize", () => { geo = null; requestAnimationFrame(() => { if (!stuck) measureInk(); cage(); }); });
+    requestAnimationFrame(() => { measureInk(); cage(); });
     addEventListener("scroll", cage, { passive: true }); cage();
     window.recage = cage;
   }
