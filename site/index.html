@@ -103,7 +103,8 @@
                  text-shadow: 0 0 18px var(--glow), 0 0 42px var(--glow);
                  /* it docks under the bar and stays there, caged between the bar and the projects:
                     bent while held, the cards fading out before they reach it */
-                 position: sticky; top: calc(20px + 0.35 * var(--dockw, 170px)); z-index: 8; padding: 10px 0 12px; }
+                 position: sticky; top: calc(20px + 0.35 * var(--dockw, 170px)); z-index: 8; padding: 10px 0 12px;
+                 translate: 0 calc(-1 * var(--push, 0px)); scale: var(--sx, 1) var(--sy, 1); transform-origin: 50% 0; }
   .grid { -webkit-mask-image: linear-gradient(to bottom, transparent var(--cage, -999px), #000 calc(var(--cage, -999px) + 48px));
           mask-image: linear-gradient(to bottom, transparent var(--cage, -999px), #000 calc(var(--cage, -999px) + 48px)); }
   /* the bend: letters sag or bow along a parabola, k = 1 - x² across the word, by --bend px */
@@ -113,10 +114,9 @@
      ends. Each letter sits at --a = 2w(ξ) - 1 on the deflection curve (1 middle, -1 ends) and is moved by
      --bend · --a. Where it touches (--cu at the bar, --cd on the projects) it flattens by --sq with its
      area kept (incompressible: sx·sy = 1), top held at the bar, bottom held on the projects */
-  .showcase h2 .ch { display: inline-block; white-space: pre; --a: 0; --cu: 0; --cd: 0;
-    --f: calc(var(--sq) * (var(--cu) + var(--cd)));
+  .showcase h2 .ch { display: inline-block; white-space: pre; --a: 0; --cu: .5; --cd: .5;
     transform: translateY(calc(var(--bend) * var(--a) * 1px + (var(--cd) - var(--cu)) * var(--sq) * 0.5em))
-               scale(calc(1 / (1 - var(--f))), calc(1 - var(--f))); }
+               scale(calc(1 / (1 - var(--sq))), calc(1 - var(--sq))); }
   /* the cue: baud's prompt turned down, its cursor under it */
   .cue { display: block; margin: clamp(6px, 1.2vh, 12px) auto clamp(14px, 2.4vh, 26px); padding: 6px; border: 0;
          background: none; cursor: pointer; color: var(--ink); opacity: calc(1 - var(--dock, 0));
@@ -140,11 +140,14 @@
   @media (prefers-reduced-motion: reduce) { .cue .cursor { animation: none; } }
   .cue:focus-visible { outline: 2px solid var(--neon); outline-offset: 4px; border-radius: 8px; }
   /* frosted until the page arrives: blurred and dimmed, clearing as the mark docks */
-  .grid { filter: blur(calc((1 - var(--dock, 0)) * 6px)); opacity: calc(0.45 + 0.55 * var(--dock, 0)); }
+  /* frosted on the first screen, clear when docked, frosted and smaller again as the profile takes the screen */
+  .grid { --frost: max(calc(1 - var(--dock, 0)), var(--outro, 0));
+          filter: blur(calc(var(--frost) * 6px)); opacity: calc(1 - 0.55 * var(--frost));
+          scale: calc(1 - 0.2 * var(--outro, 0)); transform-origin: 50% 100%; }
   /* three to a row, the last row centred; two on tablets; one on phones */
   .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 0 auto;
           /* docked, the arrow's room closes and the projects come up against the heading */
-          margin-top: calc(-1 * var(--dock, 0) * var(--cueh, 0px) - var(--pull, 0px));
+          margin-top: calc(-1 * var(--dock, 0) * (var(--cueh, 0px) + var(--pull, 0px)));
           max-width: calc(1180px + (100% - 1180px) * var(--dock, 0)); }
   .card { box-sizing: border-box; flex: 0 1 calc((100% - 36px) / 3); min-width: 0; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line);
           border-radius: 16px; overflow: hidden; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
@@ -194,6 +197,13 @@
           cursor: pointer; color: var(--ink); padding: 10px 6px 4px; visibility: hidden; }
   .back.on { visibility: visible; }
   html.outro .showcase h2 { visibility: hidden; }            /* it has jumped out of its cage */
+  .showcase h2 .up { position: absolute; top: 50%; translate: 0 -50%; left: calc(50% + var(--word, 7em) / 2 + 0.25em);
+                     width: clamp(34px, 3vw, 46px); padding: 4px; border: 0; background: none; color: var(--ink);
+                     cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+  .showcase h2.caged .up { opacity: 1; visibility: visible; transition: opacity .25s .35s; }
+  .showcase h2 .up svg { display: block; width: 100%; height: auto; }
+  .showcase h2 .up .cursor { animation: blink 500ms step-end infinite; }
+  .showcase h2 .up:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; border-radius: 6px; }
   .back-title { font-size: clamp(34px, 4.6vw, 60px); line-height: 1.05; letter-spacing: -0.015em;
                 font-weight: 650; text-shadow: 0 0 18px var(--glow), 0 0 42px var(--glow); }
   .back svg { width: clamp(48px, 4.4vw, 64px); height: auto; }
@@ -470,21 +480,27 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   const showcase = document.querySelector(".showcase"), footer = document.querySelector("footer");
   const title = document.getElementById("projects-title");
   const grid = document.querySelector(".grid");
+  let restDrop = null;
   const fitRunway = () => {
-    // "Our projects" shows on the first screen just under the mark's ink, the first row peeking below
+    // "Our projects" shows on the first screen just under the mark's ink, the first row peeking below.
+    // Everything here comes from the resting layout (heights and paddings), never from where the heading
+    // is drawn now: docked or caged it is somewhere else, and measuring it there broke the first screen
     const big = logo.offsetWidth, tall = big * ASPECT;
     const inkBottom = logoTop(big) + (1 - INK_TOP) * tall;
     const gap = Math.min(40, Math.max(12, innerHeight * 0.03));
-    hero.style.minHeight = "0";
-    // the heading takes the place the first row had; the row still peeks at least 80 px on short windows
-    const card = showcase.querySelector(".card");
-    const drop = card.getBoundingClientRect().top - title.getBoundingClientRect().top;
-    const room = Math.max(0, innerHeight - 80 - (inkBottom + gap + drop));
-    hero.style.height = Math.max(0, inkBottom + gap + Math.min(drop, room) - title.offsetTop) + "px";
-    // and the section under it is tall enough for the second stop to be reached on any window
     const pad = parseFloat(getComputedStyle(showcase).paddingTop);
     const cue = showcase.querySelector(".cue"), cs = getComputedStyle(cue);
-    showcase.style.setProperty("--cueh", Math.max(0, cue.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom) - 6) + "px");
+    const cueBlock = cue.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
+    showcase.style.setProperty("--cueh", Math.max(0, cueBlock - 6) + "px");
+    hero.style.minHeight = "0";
+    // the heading takes the place the first row had; the row still peeks at least 80 px on short windows
+    // heading top to the first row, at rest: measured live when the page is at rest, else the last such measure
+    const resting = scrollY < 1 && !title.classList.contains("caged");
+    if (resting) restDrop = showcase.querySelector(".card").getBoundingClientRect().top - title.getBoundingClientRect().top;
+    const drop = restDrop ?? title.offsetHeight + cueBlock;
+    const room = Math.max(0, innerHeight - 80 - (inkBottom + gap + drop));
+    hero.style.height = Math.max(0, inkBottom + gap + Math.min(drop, room) - hero.offsetTop - pad) + "px";
+    // and the section under it is tall enough for the second stop to be reached on any window
     showcase.style.minHeight = Math.max(0, innerHeight - (20 + 0.35 * Math.min(200, Math.max(140, innerWidth * 0.14))) + pad - footer.offsetHeight) + "px";
   };
   function logoTop(big) { return Math.max(8, innerHeight * 0.40 - big * ASPECT / 2); }
@@ -548,9 +564,13 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     if (direction < 0 && scrollY > 0 && scrollY <= stop + 2) { glide(0); return true; }
     return false;
   };
+  // one gesture, one stop: after a glide the wheel stays taken until it has been still for 220 ms, so a
+  // trackpad's momentum can't carry on to the next stop
+  let wheelHeld = false, still = 0;
+  const settle = () => { clearTimeout(still); still = setTimeout(() => { wheelHeld = false; }, 220); };
   addEventListener("wheel", (e) => {
-    if (gliding) { e.preventDefault(); return; }
-    if (e.deltaY && step(Math.sign(e.deltaY))) e.preventDefault();
+    if (gliding || wheelHeld) { e.preventDefault(); settle(); return; }
+    if (e.deltaY && step(Math.sign(e.deltaY))) { e.preventDefault(); wheelHeld = true; settle(); }
   }, { passive: false });
   addEventListener("keydown", (e) => {
     if (e.target.closest("input, textarea, [contenteditable]")) return;
@@ -575,7 +595,9 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   //          ωd = ωn√(1 - ζ²)
   //  squeeze overshoot past contact can't pass the bar or the projects, so it goes into flattening
   const spring = (from, to, v0, zeta = 0.28, hz = 3.4) => {
-    const wn = 2 * Math.PI * hz, wd = wn * Math.sqrt(1 - zeta * zeta), x0 = from - to;
+    const wn = 2 * Math.PI * hz, x0 = from - to;
+    if (zeta >= 1) return t => to + (x0 + (v0 + wn * x0) * t) * Math.exp(-wn * t);   // critically damped
+    const wd = wn * Math.sqrt(1 - zeta * zeta);
     return t => to + Math.exp(-zeta * wn * t) * (x0 * Math.cos(wd * t) + (v0 + zeta * wn * x0) / wd * Math.sin(wd * t));
   };
   {
@@ -585,6 +607,12 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
       return s;
     });
     title.replaceChildren(...chars);
+    // caged, an arrow turned up beside the word takes you back to the first screen
+    const up = document.createElement("button");
+    up.type = "button"; up.className = "up"; up.setAttribute("aria-label", "Back to the top");
+    up.innerHTML = '<svg viewBox="160 232 96 68" aria-hidden="true"><path transform="rotate(-90 208.27 255.36)" d="M210.37 301.82H188.99L206.17 255.36L188.99 208.91H210.37L227.55 255.62Z" fill="currentColor"/><rect class="cursor" x="189" y="284" width="38" height="14" fill="#F4A32C"/></svg>';
+    up.addEventListener("click", () => glide(0));
+    title.append(up);
     // each letter's place on the beam, ξ from its centre across the word's ink
     const place = () => {
       const r = chars.map(c => c.getBoundingClientRect()), left = r[0].left, width = r.at(-1).right - left;
@@ -592,48 +620,91 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
         const xi = Math.min(1, Math.max(0, (r[i].left + r[i].width / 2 - left) / width)), q = Math.min(xi, 1 - xi);
         const a = 2 * (3 * q - 4 * q ** 3) - 1;          // w(ξ) = 3ξ - 4ξ³ on [0, ½], mapped to -1..1
         c.style.setProperty("--a", a.toFixed(4));
-        c.style.setProperty("--cu", (Math.max(0, a) ** 6).toFixed(4));   // contact with the bar
-        c.style.setProperty("--cd", (Math.max(0, -a) ** 6).toFixed(4));  // contact with the projects
+        c.style.setProperty("--cu", ((1 + a) / 2).toFixed(4));   // how much its top is held by the bar
+        c.style.setProperty("--cd", ((1 - a) / 2).toFixed(4));   // how much its bottom is held by the projects
       });
     };
     place(); addEventListener("resize", place);
+    const wordWidth = () => title.style.setProperty("--word",
+      (chars.at(-1).getBoundingClientRect().right - chars[0].getBoundingClientRect().left) + "px");
+    wordWidth(); addEventListener("resize", wordWidth);
     let stuck = false;
     const grid = showcase.querySelector(".grid");
-    // held: it settles bent by `held` px; released: it springs back straight. v0 is the arrival speed, px/s
-    // flattening: 0.1 at rest in contact, plus whatever the spring carries past contact
-    const squeeze = b => { const o = Math.abs(b) / Math.max(4, Math.abs(held));
-      return Math.min(0.22, 0.1 * Math.min(1, o) + 0.25 * Math.max(0, o - 1)); };
+    // held: the word bends into contact and squashes, both critically damped (ζ = 1): the fastest
+    // approach to rest with no overshoot, so it squeezes and holds, no bounce. Released: the same, back
+    const REST = 0.12;
+    let restGap = 0;
     const bend = (from, to, v0) => {
-      const hold = () => { title.style.setProperty("--bend", to); title.style.setProperty("--sq", squeeze(to)); };
+      const sqTo = to ? REST : 0;
+      const hold = () => { title.style.setProperty("--bend", to); title.style.setProperty("--sq", sqTo); };
       title.getAnimations().forEach(a => a.cancel());
       if (calm.matches) { hold(); return; }
-      const x = spring(from, to, v0), T = 1.1, frames = [];
-      for (let i = 0; i <= 44; i++) { const b = x(i / 44 * T); frames.push({ "--bend": b, "--sq": squeeze(b) }); }
-      frames[44] = { "--bend": to, "--sq": squeeze(to) };
+      const shape = spring(from, to, 0, 1, 5), squash = spring(to ? 0 : REST, sqTo, 0, 1, 4);
+      const T = 0.8, frames = [];
+      for (let i = 0; i <= 48; i++) {
+        const t = i / 48 * T;
+        frames.push({ "--bend": shape(t), "--sq": Math.max(-0.06, Math.min(0.38, squash(t))) });
+      }
+      frames[48] = { "--bend": to, "--sq": sqTo };
       hold(); title.animate(frames, { duration: T * 1000, easing: "linear" });
     };
     // held, the middle reaches the bar and the ends reach the projects: measure the straight word's gaps,
     // close the lower one to match the upper, and bend by that much
     let held = -12;
+    // contact from the glyphs' own ink (canvas text metrics), not their boxes: the bend that brings the
+    // first letter's ink to the bar, and the pull that brings the projects to the lowest ink after bending
+    const ink = document.createElement("canvas").getContext("2d");
     const measure = () => {
       title.getAnimations().forEach(a => a.cancel());
       title.style.setProperty("--bend", 0); title.style.setProperty("--sq", 0);
-      const ch = title.querySelectorAll(".ch"), mid = ch[ch.length >> 1].getBoundingClientRect();
-      const end = ch[0].getBoundingClientRect(), barBottom = document.querySelector(".dockbar").getBoundingClientRect().bottom;
-      const up = mid.top + mid.height * 0.18 - barBottom;          // to the ink, not the line box
-      const down = grid.getBoundingClientRect().top - (end.bottom - end.height * 0.2);
+      const cs = getComputedStyle(title), size = parseFloat(cs.fontSize);
+      ink.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const box = ink.measureText("Hg"), asc = box.fontBoundingBoxAscent, desc = box.fontBoundingBoxDescent;
+      const line = parseFloat(cs.lineHeight) || size * 1.05, lead = (line - asc - desc) / 2;
+      const barBottom = document.querySelector(".dockbar").getBoundingClientRect().bottom;
+      let k = Infinity;
+      const letters = chars.filter(c => c.textContent.trim()).map(c => {
+        const r = c.getBoundingClientRect(), m = ink.measureText(c.textContent), base = r.top + lead + asc;
+        const a = parseFloat(c.style.getPropertyValue("--a"));
+        return { a, top: base - m.actualBoundingBoxAscent, bottom: base + m.actualBoundingBoxDescent };
+      });
+      // the middle rises by k·a: the first to reach the bar decides k
+      for (const l of letters) if (l.a > 0) k = Math.min(k, (l.top - barBottom) / l.a);
+      k = Math.max(4, k);
+      const lowest = Math.max(...letters.map(l => l.bottom - k * l.a));   // ends drop by k·|a|
       const pull = parseFloat(showcase.style.getPropertyValue("--pull")) || 0;
-      showcase.style.setProperty("--pull", Math.max(0, pull + down - up).toFixed(1) + "px");
-      held = -Math.max(4, up);
+      showcase.style.setProperty("--pull", Math.max(0, pull + grid.getBoundingClientRect().top - lowest).toFixed(1) + "px");
+      held = -k;
+      requestAnimationFrame(() => {   // after the pull has moved the projects up
+        const bar = document.querySelector(".dockbar").getBoundingClientRect().bottom, t = title.getBoundingClientRect();
+        const cx = (t.left + t.right) / 2;
+        const under = [...grid.querySelectorAll(".card")].map(c => c.getBoundingClientRect())
+          .filter(c => c.left <= cx && c.right >= cx).sort((a, b) => a.top - b.top)[0];
+        restGap = under ? under.top - bar : 0;
+      });
     };
     const cage = () => {
       const r = title.getBoundingClientRect(), now = r.top <= barHeight() + 1.5 && scrollY > 0;
-      if (now && !stuck) { measure(); bend(0, held, -18 * Math.abs(held)); title.dataset.bends = +(title.dataset.bends || 0) + 1; }
-      if (!now && stuck) bend(held, 0, 0);
+      title.classList.toggle("caged", now);
+      if (now && !stuck) { measure(); bend(0, held, 3.2); title.dataset.bends = +(title.dataset.bends || 0) + 1; }
+      if (!now && stuck) bend(held, 0, -1.5);
       stuck = now;
       // the cards fade out as they reach the caged heading
-      const head = back.classList.contains("on") ? back.getBoundingClientRect() : r;
-      grid.style.setProperty("--cage", now ? (head.bottom - grid.getBoundingClientRect().top - 8).toFixed(1) + "px" : "-999px");
+      // squeezed between the bar and the card under it: as the cards come up, the gap closes, the word
+      // flattens into what is left (its area kept) and, flat as it gets, is pushed up under the bar
+      if (now && !title.getAnimations().length) {
+        const bar = document.querySelector(".dockbar").getBoundingClientRect().bottom, cx = (r.left + r.right) / 2;
+        const under = [...grid.querySelectorAll(".card")].map(c => c.getBoundingClientRect())
+          .filter(c => c.left <= cx && c.right >= cx && c.bottom > bar).sort((a, b) => a.top - b.top)[0];
+        // the whole word, arch and all, is compressed between the two plates: its height follows the gap,
+        // its top held at the bar, widening a little (area kept, up to 15%); below 35% it rides up under the bar
+        const g = under ? under.top - bar : restGap, k = restGap > 0 ? Math.min(1, g / restGap) : 1;
+        const sy = Math.max(0.35, k);
+        title.style.setProperty("--sy", sy.toFixed(4));
+        title.style.setProperty("--sx", Math.min(1.15, 1 / sy).toFixed(4));
+        title.style.setProperty("--push", Math.max(0, restGap * 0.35 - g).toFixed(1) + "px");
+      } else if (!now) { title.style.setProperty("--push", "0px"); title.style.setProperty("--sy", 1); title.style.setProperty("--sx", 1); }
+      grid.style.setProperty("--cage", "-999px");
     };
     addEventListener("scroll", cage, { passive: true }); cage();
     window.recage = cage;
@@ -643,6 +714,7 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   // "Our projects" springs out of its cage and lands just under the bar: launched up, a damped spring
   // settling it, the same law as the bend
   const jump = () => {
+    if (back.classList.contains("on")) return;                 // one jump per arrival
     back.classList.add("on"); document.documentElement.classList.add("outro"); window.recage?.();
     if (calm.matches) return;
     const x = spring(-60, 0, -900, 0.32, 2.4), frames = [];
@@ -662,6 +734,7 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     if (t < 0.97) back.classList.remove("on");
     else if (!back.classList.contains("on") && !gliding) jump();
     document.documentElement.classList.toggle("outro", back.classList.contains("on"));
+    if (t > 0.5) grid.inert = true; else if (logo.classList.contains("docked")) grid.inert = false;   // frosted again
     window.recage?.();
   };
   addEventListener("scroll", outro, { passive: true }); addEventListener("resize", outro); outro();
