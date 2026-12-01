@@ -8,6 +8,9 @@
 //   steam  lava meeting water makes laze, a white plume of condensed steam (USGS): droplets far larger than
 //          the wavelength scatter all colours alike, so it is white, lit warm from below while the lava glows.
 //   time   heating approaches its limit exponentially; the quench follows Newton's law, h = h0·e^(-t/τ).
+//   alive  the crust crawls: the plate field is advected along a flow direction with the two-phase
+//          flow-map blend (Vlachos 2010), two copies half a period apart, each faded out as it wraps.
+//          It beats: the temperature surges in a lub-dub, so the glow and the vents pulse with it.
 //   vents  hot lava degasses where its melt is exposed, at the hottest cracks, and radiates as σT⁴
 //          (Stefan-Boltzmann): each puff leaves from a point drawn with probability ∝ T⁴, the temperature
 //          read from the same noise field the filter draws, computed here with the feTurbulence
@@ -103,7 +106,18 @@ const NS = "http://www.w3.org/2000/svg";
 const PLATES = { seed: 7, frequency: .0032, octaves: 4 }, GRAIN = { seed: 3, frequency: .011, octaves: 2 };
 const CRACK = [0, 0, 0, 0, 0, .03, .25, 1, .25, .03, 0, 0, 0, 0, 0];
 const FIELD = { crack: .55, grain: .6, plate: 1, plateOffset: -.5, slope: .45 };
-const heatIntercept = h => -1 + 1.5 * h;   // at full heat the plates sit red (~1300-1400 K), the cracks yellow
+const heatIntercept = h => -1 + 1.5 * h;
+const FLOW = { x: 1, y: 0.4, length: 480, period: 4 };            // user units, seconds per length
+const flowAt = now => {
+  const phase = now / 1000 / FLOW.period, a = phase % 1, b = (phase + 0.5) % 1, wa = 1 - Math.abs(2 * a - 1);
+  return { ax: FLOW.x * FLOW.length * a, ay: FLOW.y * FLOW.length * a,
+           bx: FLOW.x * FLOW.length * b, by: FLOW.y * FLOW.length * b, wa, wb: 1 - wa };
+};
+// lub-dub: two surges, the second softer, about 66 beats a minute
+const beatAt = now => {
+  const t = (now / 1000) % 0.9;
+  return Math.exp(-(((t - 0.08) / 0.06) ** 2)) + 0.6 * Math.exp(-(((t - 0.32) / 0.07) ** 2));
+};   // at full heat the plates sit red (~1300-1400 K), the cracks yellow
 const table = (ramp, k) => ramp.map(c => c[k].toFixed(3)).join(" ");
 const REGION = 'filterUnits="userSpaceOnUse" x="-700" y="-1600" width="4600" height="2800" color-interpolation-filters="sRGB"';
 
@@ -115,7 +129,10 @@ function filters(defs) {
     // variation on top; the field churns by displacing it with the fine noise
     `<filter id="lava" ${REGION}>
       <feTurbulence type="fractalNoise" baseFrequency="${PLATES.frequency}" numOctaves="${PLATES.octaves}" seed="${PLATES.seed}"/>
-      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1" result="n1"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1" result="n1raw"/>
+      <feOffset id="flow-a" in="n1raw" dx="0" dy="0" result="na"/>
+      <feOffset id="flow-b" in="n1raw" dx="0" dy="0" result="nb"/>
+      <feComposite id="flow-mix" in="na" in2="nb" operator="arithmetic" k2="1" k3="0" result="n1"/>
       <feTurbulence type="fractalNoise" baseFrequency="${GRAIN.frequency}" numOctaves="${GRAIN.octaves}" seed="${GRAIN.seed}"/>
       <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1" result="n2"/>
       <feDisplacementMap id="lava-churn" in="n1" in2="n2" scale="0" xChannelSelector="R" yChannelSelector="G" result="d"/>
@@ -160,18 +177,20 @@ export function attach(mark, logo, still) {
   zap.insertBefore(word, letters[0]); word.append(...letters);
   const glyphs = [...word.querySelectorAll(".w, .k path, path.k, .cur")];
   const $ = id => svg.getElementById(id);
+  const flowA = $("flow-a"), flowB = $("flow-b"), flowMix = $("flow-mix");
   const heat = $("lava-heat"), churn = $("lava-churn"), lavaMix = $("lava-mix"), lavaBloom = $("lava-bloom");
   const depth = $("ice-depth"), iceMix = $("ice-mix"), iceBloom = $("ice-bloom");
 
-  let churnScale = 0;
+  let churnScale = 0, flow = flowAt(0), beat = 0;
   const n1 = turbulence(PLATES.seed, PLATES.frequency, PLATES.octaves, true);
   const n2 = turbulence(GRAIN.seed, GRAIN.frequency, GRAIN.octaves, true);
   const clamp = v => Math.min(1, Math.max(0, v));
   // the filter's u (0..1 = 700..1550 K) at a point of the word's user space
   const fieldAt = (x, y, at) => {
-    const d = n1(0, x + churnScale * (n2(0, x, y) - .5), y + churnScale * (n2(1, x, y) - .5));
+    const plate = (px, py) => clamp(flow.wa * n1(0, px - flow.ax, py - flow.ay) + flow.wb * n1(0, px - flow.bx, py - flow.by));
+    const d = plate(x + churnScale * (n2(0, x, y) - .5), y + churnScale * (n2(1, x, y) - .5));
     const f0 = clamp(FIELD.crack * piecewise(CRACK, d) + FIELD.grain * n2(0, x, y));
-    return clamp(FIELD.slope * clamp(f0 + FIELD.plate * d + FIELD.plateOffset) + heatIntercept(at));
+    return clamp(FIELD.slope * clamp(f0 + FIELD.plate * d + FIELD.plateOffset) + heatIntercept(at) + 0.07 * at * beat);
   };
   const kelvin = u => 700 + 850 * u;
   // a vent: a point on the letters drawn with probability ∝ T⁴ (rejection sampling against 1550 K)
@@ -213,11 +232,15 @@ export function attach(mark, logo, still) {
     word.setAttribute("filter", lit ? "url(#lava)" : cold ? "url(#ice)" : "");
     if (lit) {
       const m = Math.min(1, h * 1.8);
-      heat.setAttribute("intercept", heatIntercept(h).toFixed(3));
+      flow = flowAt(now); beat = beatAt(now);
+      flowA.setAttribute("dx", flow.ax.toFixed(1)); flowA.setAttribute("dy", flow.ay.toFixed(1));
+      flowB.setAttribute("dx", flow.bx.toFixed(1)); flowB.setAttribute("dy", flow.by.toFixed(1));
+      flowMix.setAttribute("k2", flow.wa.toFixed(3)); flowMix.setAttribute("k3", flow.wb.toFixed(3));
+      heat.setAttribute("intercept", (heatIntercept(h) + 0.07 * h * beat).toFixed(3));
       churnScale = 40 + 50 * h + 40 * Math.sin(now / 700);
       churn.setAttribute("scale", churnScale.toFixed(1));
       lavaMix.setAttribute("k2", m.toFixed(3)); lavaMix.setAttribute("k3", (1 - m).toFixed(3));
-      lavaBloom.setAttribute("values", `1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  ${(1.2 * m).toFixed(3)} ${(.9 * m).toFixed(3)} 0 0 ${(-.3 * m).toFixed(3)}`);
+      lavaBloom.setAttribute("values", `1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  ${(1.2 * m * (1 + .5 * beat)).toFixed(3)} ${(.9 * m * (1 + .5 * beat)).toFixed(3)} 0 0 ${(-.3 * m).toFixed(3)}`);
     } else if (cold) {
       depth.setAttribute("slope", (2.6 * c).toFixed(3)); depth.setAttribute("intercept", (-.8 * c).toFixed(3));
       iceMix.setAttribute("k2", c.toFixed(3)); iceMix.setAttribute("k3", (1 - c).toFixed(3));
