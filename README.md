@@ -44,3 +44,7 @@ Writes every file in `logos/` and `site/myos.svg`. Run against the committed tre
 ## First deploy
 
 Settings → Pages → Build and deployment → Source: **GitHub Actions**. Then push to `main` or run the workflow by hand.
+
+## License
+
+[CC BY-NC-SA 4.0](LICENSE) © 2026 i-am-logger. The vendored three.js under `site/vendor/three/` is MIT, its own `LICENSE` beside it.
