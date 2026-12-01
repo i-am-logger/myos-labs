@@ -39,3 +39,10 @@ POPPINS_MEDIUM=/path/to/Poppins-Medium.ttf python3 tools/brand.py
 ```
 
 Writes every file in `logos/` and `site/myos.svg`. Run against the committed tree it reproduces them byte for byte.
+
+## Link preview
+
+`site/og.png` (1200×630) is the image X, Facebook, LinkedIn, Discord and others show when the link is
+shared; the Open Graph and `twitter:` tags in `site/index.html` point at it. It is rendered from the live
+page, field and mark only, dark: `python3 tools/og.py` (needs Playwright's Chromium). Re-render it when the
+mark changes.

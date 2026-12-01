@@ -13,6 +13,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>m'yos Labs</title>
+<meta name="description" content="m'yos Labs is the umbrella for i-am-logger's open-source projects: myos, vogix, baud, pr4xis, rav, rust-template and nix-license.">
+<link rel="canonical" href="https://myoslabs.com/">
+<meta name="theme-color" content="#22D3EE">
+<!-- link previews: Open Graph (Facebook, LinkedIn, Discord, Slack, iMessage…) and X -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="m'yos Labs">
+<meta property="og:title" content="m'yos Labs">
+<meta property="og:description" content="m'yos Labs is the umbrella for i-am-logger's open-source projects: myos, vogix, baud, pr4xis, rav, rust-template and nix-license.">
+<meta property="og:url" content="https://myoslabs.com/">
+<meta property="og:image" content="https://myoslabs.com/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The m'yos Labs mark over a dark grid of terminal cells">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="m'yos Labs">
+<meta name="twitter:description" content="m'yos Labs is the umbrella for i-am-logger's open-source projects: myos, vogix, baud, pr4xis, rav, rust-template and nix-license.">
+<meta name="twitter:image" content="https://myoslabs.com/og.png">
+<meta name="twitter:image:alt" content="The m'yos Labs mark over a dark grid of terminal cells">
 <link rel="icon" href="myos.svg" type="image/svg+xml">
 <style>
   /* VOICE: quiet, technical, alive
@@ -153,6 +172,15 @@
   footer .sponsor span { color: #DB61A2; }
   footer .sponsor:hover, footer .sponsor:focus-visible { text-decoration: none; border-color: #DB61A2; }
   @media (max-width: 480px) { footer { flex-wrap: wrap; } }
+  /* share: monochrome marks in the text colour, white on dark, black on light */
+  footer { flex-wrap: wrap; }
+  footer .share { flex-basis: 100%; display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
+  footer .share a, footer .share button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+    border: 0; border-radius: 50%; background: none; color: var(--ink); opacity: .7; cursor: pointer; }
+  footer .share a:hover, footer .share a:focus-visible, footer .share button:hover, footer .share button:focus-visible
+    { opacity: 1; background: var(--line); text-decoration: none; }
+  footer .share svg { width: 18px; height: 18px; fill: currentColor; }
+  footer .share [data-share="copy"].done { color: #22C55E; opacity: 1; }
 </style>
 </head>
 <body>
@@ -271,9 +299,45 @@
     <span>Copyright © 2026 i-am-logger · CC BY-NC-SA 4.0</span>
   </div>
   <a class="sponsor" href="https://github.com/sponsors/i-am-logger" aria-label="Support i-am-logger on GitHub Sponsors"><span aria-hidden="true">♥</span> Sponsor</a>
+  <nav class="share" aria-label="Share this page">
+    <a data-share="x" href="#" target="_blank" rel="noopener" aria-label="Share on X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg></a>
+    <a data-share="facebook" href="#" target="_blank" rel="noopener" aria-label="Share on Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg></a>
+    <a data-share="linkedin" href="#" target="_blank" rel="noopener" aria-label="Share on LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45z"/></svg></a>
+    <a data-share="reddit" href="#" target="_blank" rel="noopener" aria-label="Share on Reddit" title="Reddit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z"/></svg></a>
+    <a data-share="bluesky" href="#" target="_blank" rel="noopener" aria-label="Share on Bluesky" title="Bluesky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026"/></svg></a>
+    <a data-share="hn" href="#" target="_blank" rel="noopener" aria-label="Share on Hacker News" title="Hacker News"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 24V0h24v24H0zM6.951 5.896l4.112 7.708v5.064h1.583v-4.972l4.148-7.799h-1.749l-2.457 4.875c-.372.745-.688 1.434-.688 1.434s-.297-.708-.651-1.434L8.831 5.896h-1.88z"/></svg></a>
+    <button type="button" data-share="copy" aria-label="Copy the link" title="Copy link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.4-3.4a1 1 0 1 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0zm-2.1 6.1a4.5 4.5 0 0 1-3.2-7.7l2.5-2.5a1 1 0 1 1 1.4 1.4l-2.5 2.5a2.5 2.5 0 0 0 3.5 3.5l2.5-2.5a1 1 0 1 1 1.4 1.4l-2.5 2.5a4.5 4.5 0 0 1-3.1 1.4zm7.5-6.1a1 1 0 0 1-.7-1.7l2.5-2.5a2.5 2.5 0 0 0-3.5-3.5l-2.5 2.5a1 1 0 1 1-1.4-1.4l2.5-2.5a4.5 4.5 0 0 1 6.3 6.3l-2.5 2.5a1 1 0 0 1-.7.3z"/></svg></button>
+    <button type="button" data-share="native" aria-label="Share…" title="Share…" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.2 1l-6.9-4a3 3 0 0 0 0-2l6.9-4A3 3 0 1 0 15 5a3 3 0 0 0 .1.8L8.2 9.8a3 3 0 1 0 0 4.4l6.9 4A3 3 0 1 0 18 16z"/></svg></button>
+  </nav>
 </footer>
 
 <script>
+// share links: each network's own share endpoint with this page's address
+{
+  const url = "https://myoslabs.com/", title = "m'yos Labs",
+    text = "m'yos Labs: i-am-logger's open-source projects", u = encodeURIComponent(url);
+  const target = {
+    x: `https://x.com/intent/post?url=${u}&text=${encodeURIComponent(text)}`,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${u}`,
+    linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
+    reddit: `https://www.reddit.com/submit?url=${u}&title=${encodeURIComponent(title)}`,
+    bluesky: `https://bsky.app/intent/compose?text=${encodeURIComponent(text + " " + url)}`,
+    hn: `https://news.ycombinator.com/submitlink?u=${u}&t=${encodeURIComponent(title)}`
+  };
+  document.querySelectorAll(".share a[data-share]").forEach(a => { a.href = target[a.dataset.share]; });
+  const copy = document.querySelector('.share [data-share="copy"]');
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(url); } catch { return; }
+    copy.classList.add("done"); copy.title = "Copied"; copy.setAttribute("aria-label", "Link copied");
+    setTimeout(() => { copy.classList.remove("done"); copy.title = "Copy link"; copy.setAttribute("aria-label", "Copy the link"); }, 1600);
+  });
+  const native = document.querySelector('.share [data-share="native"]');
+  if (navigator.share) {
+    native.hidden = false;
+    native.addEventListener("click", () => navigator.share({ title, text, url }).catch(() => {}));
+  }
+}
+
 // colour theme: automatic follows the system; light or dark is forced by rewriting each
 // prefers-color-scheme condition (page, inlined mark, picture sources) to always or never
 const THEME_KEY = "myos-theme", COND = "(prefers-color-scheme: dark)";
