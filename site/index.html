@@ -79,7 +79,7 @@
   .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; font-size: 14.5px; line-height: 1.5; }
   .body h3 { margin: 0; font-size: 20px; line-height: 1.15; letter-spacing: -0.01em; }
   .body p { margin: 0; color: var(--muted); }
-  .links { margin-top: auto; padding-top: 6px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .links { margin-top: auto; padding-top: 6px; display: flex; gap: 6px 16px; flex-wrap: wrap; }
   .links a { color: var(--link); text-decoration: none; font-weight: 600; }
   .links a:hover, .links a:focus-visible { text-decoration: underline; }
   @media (max-width: 900px) { .card { flex-basis: calc((100% - 18px) / 2); } }
@@ -115,7 +115,7 @@
         <div class="body">
           <h3>myos</h3>
           <p>NixOS and nix-darwin from one module tree. Defaults that work, <code>mkDefault</code> wherever a host should have the last word.</p>
-          <div class="links"><a href="https://github.com/i-am-logger/mynixos">GitHub</a></div>
+          <div class="links"><a href="https://github.com/i-am-logger/mynixos">GitHub</a><a href="https://github.com/i-am-logger/flake">Hosts running it</a></div>
         </div>
       </article>
 
@@ -124,7 +124,7 @@
         <div class="body">
           <h3>vogix</h3>
           <p>A NixOS UX subsystem for unified desktop appearance and behavior: define it once, and vogix generates the configs for all your applications.</p>
-          <div class="links"><a href="https://github.com/i-am-logger/vogix">GitHub</a></div>
+          <div class="links"><a href="https://github.com/i-am-logger/vogix">GitHub</a><a href="https://github.com/i-am-logger/vogix-design-system">Design system</a><a href="https://github.com/i-am-logger/vogix-backgrounds">Backgrounds</a><a href="https://github.com/i-am-logger/vogix-chromium">Chromium</a></div>
         </div>
       </article>
 
@@ -158,6 +158,42 @@
           <h3>rav</h3>
           <p>Rust audio visualiser: a real-time spectrum analyser with a retro look. Bars, peak caps and an oscilloscope, in truecolour.</p>
           <div class="links"><a href="https://github.com/i-am-logger/rav">GitHub</a></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="visual"><pre aria-label="nix-license configuration example">nix-license = {
+  enable = true;
+  usage = {
+    type = <span class="k">"personal"</span>;
+    commercial-use = false;
+    distribution = false;
+  };
+  <span class="c"># FOSS only</span>
+  assurances.source-available.required = true;
+};</pre></div>
+        <div class="body">
+          <h3>nix-license</h3>
+          <p>A NixOS module that checks every package's license against your declared usage at build time. Replaces <code>allowUnfree</code>. Built on SALT, a taxonomy of 2649 software licenses: grants, obligations, restrictions.</p>
+          <div class="links"><a href="https://github.com/i-am-logger/nix-license">GitHub</a><a href="https://github.com/i-am-logger/salt">SALT</a></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="visual"><img src="projects/macos-liquid-glass.jpg" alt="Two Liquid Glass windows over a desktop"></div>
+        <div class="body">
+          <h3>macos-liquid-glass</h3>
+          <p>Liquid Glass windows on macOS that follow System Settings ▸ Appearance ▸ Icon &amp; widget style, tracked live.</p>
+          <div class="links"><a href="https://github.com/i-am-logger/macos-liquid-glass">GitHub</a></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="visual"><img src="projects/claude-stats.jpg" alt="claude-stats dashboard"></div>
+        <div class="body">
+          <h3>claude-stats</h3>
+          <p>A TUI dashboard for monitoring Claude Code usage limits and active sessions: live gauges for session, weekly, Opus and Sonnet limits, context use and subagents.</p>
+          <div class="links"><a href="https://github.com/i-am-logger/claude-stats">GitHub</a></div>
         </div>
       </article>
     </div>
