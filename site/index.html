@@ -55,10 +55,8 @@
 
   /* showcase */
   .showcase { position: relative; max-width: 1480px; margin: 0 auto; padding: 0 max(3vw, 16px) 28px; }
-  .grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 16px;
-          overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px 2px 8px; }
-  .grid::-webkit-scrollbar { display: none; }
-  .card { scroll-snap-align: start; min-width: 0; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line);
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 16px; }
+  .card { min-width: 0; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line);
           border-radius: 16px; overflow: hidden; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
           transition: transform 180ms ease, border-color 180ms ease; }
   .card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--link) 45%, transparent); }
@@ -81,13 +79,6 @@
   .links { margin-top: auto; padding-top: 6px; display: flex; gap: 16px; flex-wrap: wrap; }
   .links a { color: var(--link); text-decoration: none; font-weight: 600; }
   .links a:hover, .links a:focus-visible { text-decoration: underline; }
-  .nav { position: absolute; top: 40%; z-index: 2; width: 44px; height: 44px; border-radius: 50%;
-         border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 22px;
-         cursor: pointer; display: none; place-items: center; backdrop-filter: blur(6px); }
-  .nav:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-  .nav.prev { left: 4px; } .nav.next { right: 4px; }
-  .showcase.overflows .nav { display: grid; }
-  .nav[disabled] { opacity: .35; cursor: default; }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
 
   footer {
@@ -107,8 +98,6 @@
   <section class="hero"><div id="logo"><img src="myos.svg" alt="m'yos Labs"></div></section>
 
   <section class="showcase" aria-label="Projects">
-    <button class="nav prev" type="button" aria-label="Previous projects">‹</button>
-    <button class="nav next" type="button" aria-label="Next projects">›</button>
     <div class="grid">
       <article class="card">
         <div class="visual"><img class="mark" src="projects/myos.svg" alt="m'yos"></div>
@@ -191,22 +180,6 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   }, { threshold: 0.35 });
   vids.forEach(v => io.observe(v));
 
-  // slider arrows only when the row overflows its width
-  const sc = document.querySelector(".showcase"), row = sc.querySelector(".grid");
-  const [prev, next] = sc.querySelectorAll(".nav");
-  const step = () => (row.querySelector(".card")?.getBoundingClientRect().width || 260) + 16;
-  const sync = () => {
-    const over = row.scrollWidth > row.clientWidth + 2;
-    sc.classList.toggle("overflows", over);
-    prev.disabled = row.scrollLeft <= 2;
-    next.disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 2;
-  };
-  prev.addEventListener("click", () => row.scrollBy({ left: -step(), behavior: calm.matches ? "auto" : "smooth" }));
-  next.addEventListener("click", () => row.scrollBy({ left: step(), behavior: calm.matches ? "auto" : "smooth" }));
-  row.addEventListener("keydown", e => { if (e.key === "ArrowRight") next.click(); if (e.key === "ArrowLeft") prev.click(); });
-  row.addEventListener("scroll", sync, { passive: true });
-  const rowObs = new ResizeObserver(sync); rowObs.observe(row);
-  sync();
   calm.addEventListener("change", () => vids.forEach(v => calm.matches ? v.pause() : io.unobserve(v) || io.observe(v)));
 }
 </script>

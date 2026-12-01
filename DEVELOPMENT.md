@@ -5,7 +5,7 @@ The m'yos Labs mark and the [myoslabs.com](https://myoslabs.com) landing page, d
 | path | what |
 | --- | --- |
 | `site/` | the published page: `index.html`, `myos.svg`, `avatar.png`, three.js r170 vendored under `vendor/three/` (MIT, its `LICENSE` beside it) |
-| `site/projects/` | the showcase's media, taken from each project's repo: baud's plasma films and still lockups, pr4xis's logo, the vogix and rav demos (re-encoded from their GIFs) |
+| `site/projects/` | the showcase's media, taken from each project's repo: baud's plasma films and still lockups, pr4xis's logo, the vogix demo (recorded from the vogix desktop concept) and the rav demo (re-encoded from its GIF) |
 | `logos/myos-labs-auto.svg` | the single logo: follows `prefers-color-scheme`, transparent ground |
 | `logos/myos-auto.svg` | the myos logo: m'yos without Labs, same rules |
 | `logos/myos-tight.svg`, `logos/myos-labs-tight.svg` | the same, cropped to the ink, for terminals and icons |
@@ -29,7 +29,7 @@ The m'yos Labs mark and the [myoslabs.com](https://myoslabs.com) landing page, d
 
 ## The page
 
-A three.js fragment shader fills the screen behind the logo: a grid of baud-shaped cells, event streams running along rows, a slow wave for depth, a rare amber cursor cell on baud's blink. The centre is kept quiet for the mark. The logo is inlined so its parts take the pointer: over the wordmark it buzzes; over Labs it tilts −35°, swells to 1.45× and buzzes hard. Below the mark, the projects in one row on the first screen: one card each with its logo, demo or code, its own description and its links; where the row is wider than the screen it becomes a snap slider with arrows. The demos play only while on screen; baud's card plays its plasma film, its still lockup under reduced motion. Everything follows the system theme and stops under reduced motion; without WebGL the page falls back to the plain ground.
+A three.js fragment shader fills the screen behind the logo: a grid of baud-shaped cells, event streams running along rows, a slow wave for depth, a rare amber cursor cell on baud's blink. The centre is kept quiet for the mark. The logo is inlined so its parts take the pointer: over the wordmark it buzzes; over Labs it tilts −35°, swells to 1.45× and buzzes hard. Below the mark, the projects in one row on the first screen: one card each with its logo, demo or code, its own description and its links; on narrower screens the cards wrap onto more rows (no slider). The demos play only while on screen; baud's card plays its plasma film, its still lockup under reduced motion. Everything follows the system theme and stops under reduced motion; without WebGL the page falls back to the plain ground.
 
 ## Regenerating
 
