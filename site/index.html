@@ -64,7 +64,7 @@
   }
 
   /* showcase */
-  .showcase { position: relative; max-width: calc(1480px + (100vw - 1480px) * var(--dock, 0)); margin: 0 auto; padding: 22px max(3vw, 16px) 28px; }
+  .showcase { box-sizing: border-box; position: relative; max-width: calc(1480px + (100vw - 1480px) * var(--dock, 0)); margin: 0 auto; padding: 22px max(3vw, 16px) 28px; }
   .showcase h2 { margin: 0 0 clamp(18px, 3vh, 28px); text-align: center; font-size: clamp(26px, 3.2vw, 36px);
                  line-height: 1.1; letter-spacing: -0.01em; font-weight: 650; }
   /* three to a row, the last row centred; two on tablets; one on phones */
@@ -246,6 +246,19 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   const ASPECT = 0.5;          // the mark's viewBox, 1200 x 600
   const INK_LEFT = 0.1, INK_TOP = 0.15;   // the ink sits inside that box
   let frame = 0;
+  const showcase = document.querySelector(".showcase"), footer = document.querySelector("footer");
+  const title = document.getElementById("projects-title");
+  const fitRunway = () => {
+    // "Our projects" shows on the first screen, centred between the mark's ink and the screen's bottom
+    const big = logo.offsetWidth, tall = big * ASPECT;
+    const inkBottom = (innerHeight - tall) / 2 + (1 - INK_TOP) * tall;
+    const titleMiddle = title.offsetTop + title.offsetHeight / 2;   // within the showcase
+    hero.style.minHeight = "0";
+    hero.style.height = Math.max(0, (inkBottom + innerHeight) / 2 - titleMiddle) + "px";
+    // and the section under it is tall enough for the second stop to be reached on any window
+    const bar = 20 + 0.35 * Math.min(200, Math.max(140, innerWidth * 0.14));
+    showcase.style.minHeight = Math.max(0, innerHeight - bar + 10 - footer.offsetHeight) + "px";
+  };
   const update = () => {
     frame = 0;
     const big = logo.getBoundingClientRect().width / (parseFloat(logo.dataset.scale) || 1);
@@ -264,20 +277,19 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   const queue = () => { if (!frame) frame = requestAnimationFrame(update); };
 
   // one gesture moves between the two stops: the mark at the top, and the projects under the dock
-  const showcase = document.querySelector(".showcase");
   function snapPoint() {
     const bar = 20 + 0.35 * Math.min(200, Math.max(140, innerWidth * 0.14));
     return Math.max(0, showcase.offsetTop - bar + 10);   // the heading lands 12px under the bar
   }
   let gliding = false;
-  const GLIDE_MS = 420;
+  const GLIDE_MS = 800;
   const glide = (top) => {
     if (calm.matches) { scrollTo(0, top); return; }
     gliding = true;
     const from = scrollY, start = performance.now();
     const tick = (now) => {
       const t = Math.min(1, (now - start) / GLIDE_MS);
-      const e = 1 - Math.pow(1 - t, 3);            // ease-out: quick start, soft landing
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // ease-in-out
       scrollTo(0, from + (top - from) * e);
       if (t < 1) requestAnimationFrame(tick); else gliding = false;
     };
@@ -308,10 +320,11 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     if (Math.abs(dy) > 30) step(Math.sign(dy));
   }, { passive: true });
   addEventListener("scroll", queue, { passive: true });
-  addEventListener("resize", queue);
+  addEventListener("resize", () => { fitRunway(); queue(); });
   logo.addEventListener("click", () => {
     if (logo.classList.contains("docked")) scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" });
   });
+  fitRunway();
   update();
 
   calm.addEventListener("change", () => vids.forEach(v => calm.matches ? v.pause() : io.unobserve(v) || io.observe(v)));
