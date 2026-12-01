@@ -74,7 +74,7 @@
   .visual { position: relative; }
   .visual .tile { position: absolute; top: 10%; left: 50%; height: 80%; width: auto; transform: translateX(-50%); border-radius: 14px; }
   .visual pre { margin: 0; padding: 14px 16px; width: 100%; box-sizing: border-box; overflow: hidden;
-                font: 12px/1.5 ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace; color: var(--ink); }
+                font: clamp(9.5px, 2.75vw, 12px)/1.5 ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace; color: var(--ink); }
   .visual pre .c { color: var(--muted); opacity: .8; } .visual pre .k { color: var(--link); }
   .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; font-size: 14.5px; line-height: 1.5; }
   .body h3 { margin: 0; font-size: 20px; line-height: 1.15; letter-spacing: -0.01em; }
@@ -180,6 +180,21 @@
       </article>
 
 
+
+      <article class="card">
+        <div class="visual"><pre aria-label="rust-template's six pillars"><span class="c"># six pillars, each a gate that fails the build</span>
+<span class="k">1</span> type system   every quantity is a type
+<span class="k">2</span> event-driven  events in, effects out
+<span class="k">3</span> layering      every crate has a role
+<span class="k">4</span> zero-copy     input is borrowed
+<span class="k">5</span> no_std        domain and core, no std
+<span class="k">6</span> no unsafe     forbidden workspace-wide</pre></div>
+        <div class="body">
+          <h3>rust-template</h3>
+          <p>A Rust workspace built on six pillars: a domain type system, an event-driven core, enforced layering, zero-copy, <code>no_std</code> and no <code>unsafe</code>, each one a gate that fails the build, not a guideline.</p>
+          <div class="links"><a href="https://github.com/i-am-logger/rust-template">GitHub</a></div>
+        </div>
+      </article>
     </div>
   </section>
 </main>
