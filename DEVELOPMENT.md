@@ -29,7 +29,7 @@ The m'yos Labs mark and the [myoslabs.com](https://myoslabs.com) landing page, d
 
 ## The page
 
-A three.js fragment shader fills the screen behind the logo: a grid of baud-shaped cells, event streams running along rows, a slow wave for depth, a rare amber cursor cell on baud's blink. The centre is kept quiet for the mark. The logo is inlined so its parts take the pointer: over the wordmark it buzzes; over Labs it tilts −35°, swells to 1.45× and buzzes hard. Below the mark, the projects in one row on the first screen: one card each with its logo, demo or code, its own description and its links; on narrower screens the cards wrap onto more rows (no slider). The demos play only while on screen; baud's card plays its plasma film, its still lockup under reduced motion. Everything follows the system theme and stops under reduced motion; without WebGL the page falls back to the plain ground.
+A three.js fragment shader fills the screen behind the logo: a grid of baud-shaped cells, event streams running along rows, a slow wave for depth, a rare amber cursor cell on baud's blink. The centre is kept quiet for the mark. The logo is inlined so its parts take the pointer: over the wordmark it buzzes; over Labs it tilts −35°, swells to 1.45× and buzzes hard. Below the mark, the projects: one card each with its logo or demo, its own description and its links, three to a row with the last row centred, two on tablets, one on phones. The demos play only while on screen; baud's card plays its plasma film, its still lockup under reduced motion. Everything follows the system theme and stops under reduced motion; without WebGL the page falls back to the plain ground.
 
 ## Regenerating
 
