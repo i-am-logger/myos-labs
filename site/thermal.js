@@ -151,8 +151,8 @@ export function attach(mark, logo, still) {
       const t = (now - left) / 1000;
       h = h0 * Math.exp(-t / 0.12);                           // quench: Newton's law of cooling
       const peak = Math.min(1, h0 * 1.25);
-      c = t < 0.15 ? 0 : t < 0.45 ? peak * (1 - Math.exp(-(t - 0.15) / 0.07)) : peak * Math.exp(-(t - 0.45) / 0.28);
-      if (t > 0.5 && c < 0.01) { h = c = 0; render(now); raf = 0; last = 0; return; }
+      c = t < 0.15 ? 0 : t < 0.45 ? peak * (1 - Math.exp(-(t - 0.15) / 0.07)) : peak * Math.exp(-(t - 0.45) / 0.9);        // the ice warms back slowly
+      if (t > 0.5 && c < 0.02) { h = c = 0; render(now); raf = 0; last = 0; return; }
     }
     render(now);
     raf = requestAnimationFrame(frame);
