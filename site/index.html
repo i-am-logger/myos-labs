@@ -31,8 +31,8 @@
          display: flex; flex-direction: column; min-height: 100svh; }
   main { flex: 1 0 auto; }
   #field { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  .hero { position: relative; display: grid; place-items: center; padding: clamp(12px, 4vh, 48px) 16px clamp(4px, 1vh, 12px); }
-  #logo > img, #logo > svg { width: min(72vw, 640px, 70vh); height: auto; display: block; overflow: visible; }
+  .hero { position: relative; min-height: 100svh; box-sizing: border-box; display: grid; place-items: center; padding: 24px 16px; }
+  #logo > img, #logo > svg { width: min(92vw, 1280px, 150svh); height: auto; display: block; overflow: visible; }
   /* hover: the mark buzzes; Labs tilts, swells and buzzes hard */
   .hot .zap, .hot .swell { transform-box: fill-box; transform-origin: center; }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -56,7 +56,9 @@
   }
 
   /* showcase */
-  .showcase { position: relative; max-width: 1480px; margin: 0 auto; padding: 0 max(3vw, 16px) 28px; }
+  .showcase { position: relative; max-width: 1480px; margin: 0 auto; padding: clamp(32px, 6vh, 64px) max(3vw, 16px) 28px; }
+  .showcase h2 { margin: 0 0 clamp(18px, 3vh, 28px); text-align: center; font-size: clamp(26px, 3.2vw, 36px);
+                 line-height: 1.1; letter-spacing: -0.01em; font-weight: 650; }
   /* three to a row, the last row centred; two on tablets; one on phones */
   .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; max-width: 1180px; margin: 0 auto; }
   .card { box-sizing: border-box; flex: 0 1 calc((100% - 36px) / 3); min-width: 0; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line);
@@ -108,7 +110,8 @@
 <main>
   <section class="hero"><div id="logo"><img src="myos.svg" alt="m'yos Labs"></div></section>
 
-  <section class="showcase" aria-label="Projects">
+  <section class="showcase" aria-labelledby="projects-title">
+    <h2 id="projects-title">Our projects</h2>
     <div class="grid">
       <article class="card">
         <div class="visual"><img class="mark" src="projects/myos.svg" alt="m'yos"></div>
