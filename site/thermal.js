@@ -8,6 +8,10 @@
 //   steam  lava meeting water makes laze, a white plume of condensed steam (USGS): droplets far larger than
 //          the wavelength scatter all colours alike, so it is white, lit warm from below while the lava glows.
 //   time   heating approaches its limit exponentially; the quench follows Newton's law, h = h0·e^(-t/τ).
+//   vents  hot lava degasses where its melt is exposed, at the hottest cracks, and radiates as σT⁴
+//          (Stefan-Boltzmann): each puff leaves from a point drawn with probability ∝ T⁴, the temperature
+//          read from the same noise field the filter draws, computed here with the feTurbulence
+//          reference algorithm of the SVG specification (Filter Effects §feTurbulence).
 
 const g = (x, m, s1, s2) => { const t = (x - m) / (x < m ? s1 : s2); return Math.exp(-0.5 * t * t); };
 const cmf = l => [
@@ -50,7 +54,56 @@ export function iceRamp(n = 9, depth = 12) {
   });
 }
 
+// feTurbulence, as specified (SVG 1.1 / Filter Effects 1, reference code), so the page can read the field
+function turbulence(seed, frequency, octaves, fractal) {
+  const B = 0x100, M = 0xff, N = 0x1000, RM = 2147483647;
+  const random = s => { s = 16807 * (s % 127773) - 2836 * Math.floor(s / 127773); return s <= 0 ? s + RM : s; };
+  let s = Math.round(seed);
+  if (s <= 0) s = -(s % (RM - 1)) + 1;
+  if (s > RM - 1) s = RM - 1;
+  const lattice = new Int32Array(B + B + 2), grad = [0, 1, 2, 3].map(() => new Float64Array((B + B + 2) * 2));
+  for (let k = 0; k < 4; k++) for (let i = 0; i < B; i++) {
+    lattice[i] = i;
+    for (let j = 0; j < 2; j++) { s = random(s); grad[k][i * 2 + j] = ((s % (B + B)) - B) / B; }
+    const x = grad[k][i * 2], y = grad[k][i * 2 + 1], l = Math.sqrt(x * x + y * y);
+    grad[k][i * 2] = x / l; grad[k][i * 2 + 1] = y / l;
+  }
+  for (let i = B - 1; i > 0; i--) { const t = lattice[i]; s = random(s); const j = s % B; lattice[i] = lattice[j]; lattice[j] = t; }
+  for (let i = 0; i < B + 2; i++) {
+    lattice[B + i] = lattice[i];
+    for (let k = 0; k < 4; k++) { grad[k][(B + i) * 2] = grad[k][i * 2]; grad[k][(B + i) * 2 + 1] = grad[k][i * 2 + 1]; }
+  }
+  const curve = t => t * t * (3 - 2 * t), lerp = (t, a, b) => a + t * (b - a);
+  const noise = (c, x, y) => {
+    let t = x + N; const bx0 = Math.trunc(t) & M, bx1 = (bx0 + 1) & M, rx0 = t - Math.trunc(t), rx1 = rx0 - 1;
+    t = y + N; const by0 = Math.trunc(t) & M, by1 = (by0 + 1) & M, ry0 = t - Math.trunc(t), ry1 = ry0 - 1;
+    const i = lattice[bx0], j = lattice[bx1], b00 = lattice[i + by0], b10 = lattice[j + by0],
+      b01 = lattice[i + by1], b11 = lattice[j + by1], sx = curve(rx0), sy = curve(ry0), g = grad[c];
+    const a = lerp(sx, rx0 * g[b00 * 2] + ry0 * g[b00 * 2 + 1], rx1 * g[b10 * 2] + ry0 * g[b10 * 2 + 1]);
+    const b = lerp(sx, rx0 * g[b01 * 2] + ry1 * g[b01 * 2 + 1], rx1 * g[b11 * 2] + ry1 * g[b11 * 2 + 1]);
+    return lerp(sy, a, b);
+  };
+  // channel c at user-space point (x, y), as the filter outputs it, 0..1
+  return (c, x, y) => {
+    let sum = 0, ratio = 1, vx = x * frequency, vy = y * frequency;
+    for (let o = 0; o < octaves; o++) {
+      const n = noise(c, vx, vy); sum += (fractal ? n : Math.abs(n)) / ratio; vx *= 2; vy *= 2; ratio *= 2;
+    }
+    return Math.min(1, Math.max(0, fractal ? (sum + 1) / 2 : sum));
+  };
+}
+const piecewise = (values, x) => {
+  const n = values.length - 1, k = Math.min(n - 1, Math.floor(x * n));
+  return values[k] + (x * n - k) * (values[k + 1] - values[k]);
+};
+
 const NS = "http://www.w3.org/2000/svg";
+// the lava field, shared by the filter and the vents. The noises are made opaque first: arithmetic
+// composites work on premultiplied colour, and turbulence's own alpha is noise too
+const PLATES = { seed: 7, frequency: .0032, octaves: 4 }, GRAIN = { seed: 3, frequency: .011, octaves: 2 };
+const CRACK = [0, 0, 0, 0, 0, .03, .25, 1, .25, .03, 0, 0, 0, 0, 0];
+const FIELD = { crack: .55, grain: .6, plate: 1, plateOffset: -.5, slope: .45 };
+const heatIntercept = h => -1 + 1.5 * h;   // at full heat the plates sit red (~1300-1400 K), the cracks yellow
 const table = (ramp, k) => ramp.map(c => c[k].toFixed(3)).join(" ");
 const REGION = 'filterUnits="userSpaceOnUse" x="-700" y="-1600" width="4600" height="2800" color-interpolation-filters="sRGB"';
 
@@ -61,12 +114,15 @@ function filters(defs) {
     // temperature field: crust plates of low-frequency noise, hot cracks along its mid level set, fine
     // variation on top; the field churns by displacing it with the fine noise
     `<filter id="lava" ${REGION}>
-      <feTurbulence type="fractalNoise" baseFrequency=".0032" numOctaves="4" seed="7" result="n1"/>
-      <feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="2" seed="3" result="n2"/>
+      <feTurbulence type="fractalNoise" baseFrequency="${PLATES.frequency}" numOctaves="${PLATES.octaves}" seed="${PLATES.seed}"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1" result="n1"/>
+      <feTurbulence type="fractalNoise" baseFrequency="${GRAIN.frequency}" numOctaves="${GRAIN.octaves}" seed="${GRAIN.seed}"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1" result="n2"/>
       <feDisplacementMap id="lava-churn" in="n1" in2="n2" scale="0" xChannelSelector="R" yChannelSelector="G" result="d"/>
-      <feComponentTransfer in="d" result="cr"><feFuncR type="table" tableValues="0 0 0 0 .04 .2 .6 1 .6 .2 .04 0 0 0 0"/></feComponentTransfer>
-      <feComposite in="cr" in2="n2" operator="arithmetic" k2=".8" k3=".3" result="f"/>
-      <feComponentTransfer in="f" result="u"><feFuncR id="lava-heat" type="linear" slope="1.1" intercept="-1"/></feComponentTransfer>
+      <feComponentTransfer in="d" result="cr"><feFuncR type="table" tableValues="${CRACK.join(" ")}"/></feComponentTransfer>
+      <feComposite in="cr" in2="n2" operator="arithmetic" k2="${FIELD.crack}" k3="${FIELD.grain}" result="f0"/>
+      <feComposite in="f0" in2="d" operator="arithmetic" k2="1" k3="${FIELD.plate}" k4="${FIELD.plateOffset}" result="f"/>
+      <feComponentTransfer in="f" result="u"><feFuncR id="lava-heat" type="linear" slope="${FIELD.slope}" intercept="-1"/></feComponentTransfer>
       <feColorMatrix in="u" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1" result="uu"/>
       <feComponentTransfer in="uu" result="c"><feFuncR type="table" tableValues="${table(lava, 0)}"/>
         <feFuncG type="table" tableValues="${table(lava, 1)}"/><feFuncB type="table" tableValues="${table(lava, 2)}"/></feComponentTransfer>
@@ -98,23 +154,48 @@ function filters(defs) {
 export function attach(mark, logo, still) {
   const svg = mark.ownerSVGElement, zap = mark.querySelector(".zap");
   filters(svg.querySelector("defs"));
-  // the letters in one group (the cursor stays outside), so one filter runs over the whole word
+  // the letters and the cursor in one group, so one filter runs over the whole word
   const word = document.createElementNS(NS, "g");
-  const letters = [...zap.children].filter(el => !el.classList.contains("cur"));
+  const letters = [...zap.children];
   zap.insertBefore(word, letters[0]); word.append(...letters);
-  const glyphs = [...word.querySelectorAll(".w, .k path, path.k")];
+  const glyphs = [...word.querySelectorAll(".w, .k path, path.k, .cur")];
   const $ = id => svg.getElementById(id);
   const heat = $("lava-heat"), churn = $("lava-churn"), lavaMix = $("lava-mix"), lavaBloom = $("lava-bloom");
   const depth = $("ice-depth"), iceMix = $("ice-mix"), iceBloom = $("ice-bloom");
 
+  let churnScale = 0;
+  const n1 = turbulence(PLATES.seed, PLATES.frequency, PLATES.octaves, true);
+  const n2 = turbulence(GRAIN.seed, GRAIN.frequency, GRAIN.octaves, true);
+  const clamp = v => Math.min(1, Math.max(0, v));
+  // the filter's u (0..1 = 700..1550 K) at a point of the word's user space
+  const fieldAt = (x, y, at) => {
+    const d = n1(0, x + churnScale * (n2(0, x, y) - .5), y + churnScale * (n2(1, x, y) - .5));
+    const f0 = clamp(FIELD.crack * piecewise(CRACK, d) + FIELD.grain * n2(0, x, y));
+    return clamp(FIELD.slope * clamp(f0 + FIELD.plate * d + FIELD.plateOffset) + heatIntercept(at));
+  };
+  const kelvin = u => 700 + 850 * u;
+  // a vent: a point on the letters drawn with probability ∝ T⁴ (rejection sampling against 1550 K)
+  const vent = heat => {
+    const toWord = word.getScreenCTM().inverse();
+    for (let tries = 0; tries < 40; tries++) {
+      const el = glyphs[Math.floor(Math.random() * glyphs.length)], r = el.getBoundingClientRect();
+      const sx = r.left + Math.random() * r.width, sy = r.top + Math.random() * r.height;
+      const local = new DOMPoint(sx, sy).matrixTransform(el.getScreenCTM().inverse());
+      if (!el.isPointInFill(local)) continue;
+      const w = new DOMPoint(sx, sy).matrixTransform(toWord);
+      if (Math.random() < (kelvin(fieldAt(w.x, w.y, heat)) / 1550) ** 4) return [sx, sy];
+    }
+    return null;
+  };
   let h = 0, c = 0, h0 = 0, hovering = false, left = 0, last = 0, raf = 0, puffing = 0;
-  const steam = (warm, big) => {
-    const box = logo.getBoundingClientRect(), r = glyphs[Math.floor(Math.random() * glyphs.length)].getBoundingClientRect();
-    const k = box.width / logo.offsetWidth || 1;
+  const steam = (warm, big, heat) => {
+    const at = vent(heat);
+    if (!at) return;
+    const box = logo.getBoundingClientRect(), k = box.width / logo.offsetWidth || 1;
     const p = document.createElement("i");
     p.className = "steam";
-    p.style.left = (r.left - box.left + Math.random() * r.width) / k + "px";
-    p.style.top = (r.top - box.top + Math.random() * r.height) / k + "px";
+    p.style.left = (at[0] - box.left) / k + "px";
+    p.style.top = (at[1] - box.top) / k + "px";
     p.style.setProperty("--warm", warm.toFixed(3));
     logo.append(p);
     const drift = (Math.random() - 0.5) * (big ? 120 : 50), rise = (big ? 160 : 90) + Math.random() * 80;
@@ -132,8 +213,9 @@ export function attach(mark, logo, still) {
     word.setAttribute("filter", lit ? "url(#lava)" : cold ? "url(#ice)" : "");
     if (lit) {
       const m = Math.min(1, h * 1.8);
-      heat.setAttribute("intercept", (-1 + 1.45 * h).toFixed(3));
-      churn.setAttribute("scale", (40 + 50 * h + 40 * Math.sin(now / 700)).toFixed(1));
+      heat.setAttribute("intercept", heatIntercept(h).toFixed(3));
+      churnScale = 40 + 50 * h + 40 * Math.sin(now / 700);
+      churn.setAttribute("scale", churnScale.toFixed(1));
       lavaMix.setAttribute("k2", m.toFixed(3)); lavaMix.setAttribute("k3", (1 - m).toFixed(3));
       lavaBloom.setAttribute("values", `1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  ${(1.2 * m).toFixed(3)} ${(.9 * m).toFixed(3)} 0 0 ${(-.3 * m).toFixed(3)}`);
     } else if (cold) {
@@ -150,19 +232,22 @@ export function attach(mark, logo, still) {
     } else {
       const t = (now - left) / 1000;
       h = h0 * Math.exp(-t / 0.12);                           // quench: Newton's law of cooling
-      const peak = Math.min(1, h0 * 1.25);
-      c = t < 0.15 ? 0 : t < 0.45 ? peak * (1 - Math.exp(-(t - 0.15) / 0.07)) : peak * Math.exp(-(t - 0.45) / 0.9);        // the ice warms back slowly
-      if (t > 0.5 && c < 0.02) { h = c = 0; render(now); raf = 0; last = 0; return; }
+      // the ice forms once the glow is gone (h < 0.02), grows toward its peak, then warms back slowly
+      const peak = Math.min(1, h0 * 1.25), frozen = h0 > 0.02 ? 0.12 * Math.log(h0 / 0.02) : 0, s = t - frozen;
+      const grow = 1 - Math.exp(-s / 0.3), top = 1 - Math.exp(-0.9 / 0.3);
+      c = s < 0 ? 0 : s < 0.9 ? peak * grow : peak * top * Math.exp(-(s - 0.9) / 0.9);
+      if (s > 0.9 && c < 0.02) { h = c = 0; render(now); raf = 0; last = 0; return; }
     }
     render(now);
     raf = requestAnimationFrame(frame);
   };
+  mark.thermalState = () => ({ h, c });                          // read-only, for tests
   const run = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
 
   mark.addEventListener("pointerenter", () => {
     if (still.matches || !matchMedia("(hover: hover)").matches) return;
     hovering = true; run();
-    clearInterval(puffing); puffing = setInterval(() => steam(h, false), 90);   // a puff per buzz step
+    clearInterval(puffing); puffing = setInterval(() => steam(h, false, h), 90);   // a puff per buzz step
   });
   mark.addEventListener("pointerleave", () => {
     if (!hovering) return;
@@ -170,6 +255,6 @@ export function attach(mark, logo, still) {
     h0 = h; left = performance.now(); run();
     // the quench: a burst of white laze, as much as the lava was hot
     const n = Math.round(26 * h0);
-    for (let i = 0; i < n; i++) setTimeout(() => steam(0, true), i * 12);
+    for (let i = 0; i < n; i++) setTimeout(() => steam(0, true, h0), i * 12);   // from the lava as it met the water
   });
 }
