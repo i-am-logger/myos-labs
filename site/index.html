@@ -267,15 +267,21 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   const showcase = document.querySelector(".showcase");
   function snapPoint() {
     const bar = 20 + 0.35 * Math.min(200, Math.max(140, innerWidth * 0.14));
-    return Math.max(0, showcase.offsetTop - bar);
+    return Math.max(0, showcase.offsetTop - bar + 10);   // the heading lands 12px under the bar
   }
   let gliding = false;
+  const GLIDE_MS = 420;
   const glide = (top) => {
+    if (calm.matches) { scrollTo(0, top); return; }
     gliding = true;
-    scrollTo({ top, behavior: calm.matches ? "auto" : "smooth" });
-    const settle = () => { if (Math.abs(scrollY - top) < 2) { gliding = false; } else { requestAnimationFrame(settle); } };
-    requestAnimationFrame(settle);
-    setTimeout(() => { gliding = false; }, 1200);
+    const from = scrollY, start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / GLIDE_MS);
+      const e = 1 - Math.pow(1 - t, 3);            // ease-out: quick start, soft landing
+      scrollTo(0, from + (top - from) * e);
+      if (t < 1) requestAnimationFrame(tick); else gliding = false;
+    };
+    requestAnimationFrame(tick);
   };
   // direction > 0 is down; returns true when the gesture was taken
   const step = (direction) => {
