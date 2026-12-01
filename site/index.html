@@ -46,13 +46,20 @@
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     #mark:hover .zap { animation: zap-s 90ms steps(1) infinite; }
     /* friction heats the letters: they go lava red and glow orange-yellow, and cool when left */
-    #mark .w, #mark .k { filter: url(#heat); transition: fill 1.6s ease-in; }
-    #mark:hover .w, #mark:hover .k { fill: #C8331B; }
+    #mark .w, #mark .k { filter: url(#heat); --hot: color-mix(in srgb, var(--base) 50%, #C8331B);
+                         --ice: color-mix(in srgb, var(--rest) 35%, #BDEBFF); }
+    #mark:hover .w, #mark:hover .k { fill: var(--hot); transition: fill 1.6s ease-in; }
+    #mark.cool .w, #mark.cool .k { animation: cool 900ms ease-out; }
     #labs .swell { transition: transform 280ms cubic-bezier(.34, 1.56, .64, 1); }
     #labs:hover .swell { transform: rotate(-35deg) scale(1.45); }
     #labs:hover .zap { animation: zap-l 70ms steps(1) infinite; }
     #labs:hover .l { filter: url(#neon-light); animation: hum 1.3s steps(1) infinite; }
   }
+  /* each glyph's resting colour, and the colour it heats from (the cyan y heats from the grey) */
+  #mark .w { --rest: #A9AEB7; --base: #A9AEB7; } #mark .k { --rest: #0891B2; --base: #A9AEB7; }
+  @media (prefers-color-scheme: dark) {
+    #mark .w { --rest: #5E636E; --base: #5E636E; } #mark .k { --rest: #F3F4F6; --base: #F3F4F6; } }
+  @keyframes cool { 0% { fill: var(--hot); } 30% { fill: var(--ice); } 100% { fill: var(--rest); } }
   @keyframes zap-s {
     0%   { transform: translate(5px, -3px); opacity: 1; }
     25%  { transform: translate(-6px, 4px); opacity: .9; }
@@ -92,6 +99,13 @@
   /* the mark's cursor blinks by visibility: an opacity animation gets its own layer in Chromium
      and paints over a swollen Labs */
   #logo .cur { animation-name: blink-v; }
+  /* colour theme switch, top right: auto, light, dark */
+  .theme { position: fixed; top: 14px; right: 16px; z-index: 1001; width: 38px; height: 38px; padding: 8px;
+           border: 0; border-radius: 50%; background: none; color: var(--ink); opacity: .75; cursor: pointer; }
+  .theme:hover, .theme:focus-visible { opacity: 1; background: var(--line); }
+  .theme:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+  .theme svg { display: none; width: 100%; height: 100%; }
+  .theme[data-mode="auto"] .auto, .theme[data-mode="light"] .light, .theme[data-mode="dark"] .dark { display: block; }
   @keyframes blink-v { 50% { visibility: hidden; } }
   @media (prefers-reduced-motion: no-preference) { .cue { animation: bob 500ms ease-in-out infinite; } }
   @keyframes bob { 50% { transform: translateY(6px); } }
@@ -153,6 +167,11 @@
 <main>
   <section class="hero" aria-hidden="true"></section>
   <div class="dockbar"></div>
+  <button class="theme" type="button" data-mode="auto" aria-label="Colour theme: automatic" title="Theme: automatic">
+    <svg class="auto" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
+    <svg class="light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
+    <svg class="dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg>
+  </button>
   <div id="logo"><img src="myos.svg" alt="m'yos Labs"></div>
 
   <section class="showcase" aria-labelledby="projects-title">
@@ -262,6 +281,37 @@
 </footer>
 
 <script>
+// colour theme: automatic follows the system; light or dark is forced by rewriting each
+// prefers-color-scheme condition (page, inlined mark, picture sources) to always or never
+const THEME_KEY = "myos-theme", COND = "(prefers-color-scheme: dark)";
+const ALWAYS = "(min-width: 0px)", NEVER = "(max-width: 0px)";
+const themeMode = () => { try { return localStorage.getItem(THEME_KEY) || "auto"; } catch { return "auto"; } };
+function applyTheme() {
+  const mode = themeMode(), swap = t => mode === "auto" ? t : t.split(COND).join(mode === "dark" ? ALWAYS : NEVER);
+  const walk = rules => { for (const r of rules) {
+    if (r instanceof CSSMediaRule) {
+      r.__cond ??= r.media.mediaText;
+      if (r.__cond.includes(COND)) r.media.mediaText = swap(r.__cond);
+      walk(r.cssRules);
+    } } };
+  for (const sheet of document.styleSheets) { try { walk(sheet.cssRules); } catch {} }
+  document.querySelectorAll("picture source[media]").forEach(el => {
+    el.dataset.cond ??= el.getAttribute("media");
+    if (el.dataset.cond.includes(COND)) el.setAttribute("media", swap(el.dataset.cond));
+  });
+  document.documentElement.style.colorScheme = mode === "auto" ? "" : mode;
+  document.documentElement.dataset.theme = mode;
+  const b = document.querySelector(".theme"), name = { auto: "automatic", light: "light", dark: "dark" }[mode];
+  if (b) { b.dataset.mode = mode; b.setAttribute("aria-label", "Colour theme: " + name); b.title = "Theme: " + name; }
+  dispatchEvent(new Event("themechange"));
+}
+applyTheme();
+document.querySelector(".theme").addEventListener("click", () => {
+  const next = { auto: "light", light: "dark", dark: "auto" }[themeMode()];
+  try { localStorage.setItem(THEME_KEY, next); } catch {}
+  applyTheme();
+});
+
 // inline the logo so its parts can react to the pointer; the <img> stays if this fails
 fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   const svg = new DOMParser().parseFromString(t, "image/svg+xml").documentElement;
@@ -275,15 +325,13 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   // heat: the glow's strength is how much redder than green a letter is, so it grows as the letters heat
   {
     const f = document.createElementNS(ns, "filter");
-    f.id = "heat"; f.setAttribute("x", "-30%"); f.setAttribute("y", "-30%");
-    f.setAttribute("width", "160%"); f.setAttribute("height", "160%");
+    f.id = "heat"; f.setAttribute("filterUnits", "userSpaceOnUse");
+    f.setAttribute("x", "-400"); f.setAttribute("y", "-1300"); f.setAttribute("width", "4000"); f.setAttribute("height", "2100");
     f.innerHTML =
       '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 .5  0 0 0 0 .08  3 -3 0 0 0" result="o"/>' +
-      '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 .85  0 0 0 0 .3  2.4 -2.4 0 0 0" result="y"/>' +
-      '<feGaussianBlur in="o" stdDeviation="45" result="w"/><feGaussianBlur in="o" stdDeviation="14" result="t"/>' +
-      '<feGaussianBlur in="y" stdDeviation="7" result="c"/>' +
-      '<feMerge><feMergeNode in="w"/><feMergeNode in="t"/><feMergeNode in="c"/>' +
-      '<feMergeNode in="SourceGraphic"/></feMerge>';
+      '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 .8  0 0 0 0 .3  1.6 -1.6 0 0 0" result="y"/>' +
+      '<feGaussianBlur in="o" stdDeviation="70" result="w"/><feGaussianBlur in="y" stdDeviation="30" result="c"/>' +
+      '<feMerge><feMergeNode in="w"/><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge>';
     defs.append(f);
   }
   for (const [id, core] of [["neon-light", ""], ["neon-dark",
@@ -321,7 +369,13 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     if (still.matches || !matchMedia("(hover: hover)").matches) return;
     clearInterval(puffing); puffing = setInterval(puff, 90);     // one puff per buzz step
   });
-  mark.addEventListener("pointerleave", () => clearInterval(puffing));
+  mark.addEventListener("pointerleave", () => {
+    clearInterval(puffing);
+    // quenched: a quick flash of ice, then back to rest
+    mark.classList.remove("cool"); void mark.getBoundingClientRect(); mark.classList.add("cool");
+  });
+  mark.addEventListener("animationend", e => { if (e.animationName === "cool") mark.classList.remove("cool"); });
+  applyTheme();   // the inlined mark brings its own colour-scheme rules
 }).catch(() => {}).finally(() => requestAnimationFrame(() => {
   // the arrow keeps the mark cursor's beat: both 500 ms blinks and the bob start on the same tick
   for (const an of document.getAnimations())
@@ -551,7 +605,8 @@ if (renderer) {
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
 
   const applyTheme = () => {
-    const t = dark.matches ? THEME.dark : THEME.light;
+    const forced = document.documentElement.dataset.theme;
+    const t = (forced === "dark" || (forced !== "light" && dark.matches)) ? THEME.dark : THEME.light;
     uniforms.uBg.value.copy(t.bg); uniforms.uCell.value.copy(t.cell);
     uniforms.uEvent.value.copy(t.event); uniforms.uAmber.value.copy(t.amber);
     uniforms.uGain.value = t.gain;
@@ -576,6 +631,7 @@ if (renderer) {
   function loop(now) { frame(now); if (!still.matches) requestAnimationFrame(loop); }
 
   dark.addEventListener("change", applyTheme);
+  addEventListener("themechange", applyTheme);
   still.addEventListener("change", () => { if (!still.matches) requestAnimationFrame(loop); else frame(0); });
   addEventListener("resize", resize);
   applyTheme(); resize();
