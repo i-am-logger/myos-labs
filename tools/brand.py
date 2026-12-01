@@ -48,7 +48,7 @@ def word_path(text, x0, scale, fill, track=0):
     return f'<g fill="{fill}">' + "".join(out) + "</g>", x - track * scale
 
 
-def svg(theme, caps=False, blink=True, size=(1200, 600), labs=None, accent=None):
+def svg(theme, caps=False, blink=True, size=(1200, 600), labs=None, accent=None, hot=False):
     ground, word, mark, cur = THEMES[theme]
     parts, x, gap = [], 0, 115
     d, w, b = B.glyph("m", x)
@@ -81,7 +81,19 @@ def svg(theme, caps=False, blink=True, size=(1200, 600), labs=None, accent=None)
         sc = 0.42
         _, wlabs = word_path("Labs", 0, sc, neon, track=60)
         g, _ = word_path("Labs", right - wlabs, sc, neon, track=60)
-        parts.append(f'<g transform="translate(0,{maxy + 140})"{glow}>{g}</g>')
+        if hot:
+            # hover targets for the page: a fixed hit box per part, effects on inner groups
+            m0 = B.glyph("m", 0)[2][0]
+            hit = lambda x, y, w, h: (f'<rect class="hit" x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" '
+                                      f'height="{h:.1f}" fill="none" pointer-events="all"/>')
+            parts = [f'<g class="hot" id="mark">{hit(m0, -935, right - m0, 935 + 390)}'
+                     f'<g class="zap">' + "".join(parts) + '</g></g>']
+            lx = right - wlabs
+            parts.append(f'<g class="hot" id="labs" transform="translate(0,{maxy + 140})">'
+                         f'{hit(lx - 40, -340, wlabs + 80, 380)}'
+                         f'<g class="swell"><g class="zap"{glow}>{g}</g></g></g>')
+        else:
+            parts.append(f'<g transform="translate(0,{maxy + 140})"{glow}>{g}</g>')
         maxy = maxy + 150
     # ink box: left of m (b[0] of m ~ 75 but use 0-based glyph ink), swoosh top, tail foot
     minx, maxx, miny = B.glyph("m", 0)[2][0], right, -935
@@ -101,7 +113,7 @@ def auto_svg():
     import re
     THEMES["auto"] = (None, "#000001", "#000002", "#000003")
     saved, NEON["light"] = NEON["light"], "#000004"
-    s = svg("auto", labs="stack")
+    s = svg("auto", labs="stack", hot=True)
     NEON["light"] = saved
     del THEMES["auto"]
     s = s.replace('class="cur"', 'class="cur c"').replace(' fill="#000003"', '')
