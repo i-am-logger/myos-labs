@@ -12,12 +12,17 @@
      PICTURE: the logo over a field of cells lit by moving events
      COLOUR/TYPE: baud ground, cyan events, one amber cursor; logo is the only type
      LAYOUT: one centred mark, full-bleed field behind it */
-  :root { color-scheme: light dark; --bg: #F3F4F6; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #15171B; } }
-  html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; }
+  :root { color-scheme: light dark; --bg: #F3F4F6; --ink: #1E2128; --muted: #3A3F48;
+          --card: rgba(255,255,255,.78); --line: rgba(30,33,40,.10); --link: #0E7490; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #15171B; --ink: #F3F4F6; --muted: #C3C8D0;
+            --card: rgba(21,23,27,.78); --line: rgba(243,244,246,.10); --link: #22D3EE; }
+  }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: clip; }
   #field { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  main { position: relative; height: 100%; display: grid; place-items: center; }
-  #logo > img, #logo > svg { width: min(80vw, 960px); height: auto; display: block; overflow: visible; }
+  .hero { position: relative; min-height: 78svh; display: grid; place-items: center; padding: 24px 16px 0; }
+  #logo > img, #logo > svg { width: min(78vw, 920px); height: auto; display: block; overflow: visible; }
   /* hover: the mark buzzes; Labs tilts, swells and buzzes hard */
   .hot .zap, .hot .swell { transform-box: fill-box; transform-origin: center; }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -39,24 +44,108 @@
     60%  { transform: translate(-24px, -26px) rotate(-2deg); opacity: .85; }
     80%  { transform: translate(34px, 8px) rotate(4deg); opacity: 1; }
   }
+
+  /* showcase */
+  .showcase { position: relative; max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px) 56px; }
+  .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+  .card { flex: 1 1 340px; max-width: 400px; min-width: 0; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line);
+          border-radius: 16px; overflow: hidden; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+          transition: transform 180ms ease, border-color 180ms ease; }
+  .card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--link) 45%, transparent); }
+  .visual { aspect-ratio: 16 / 9; display: grid; place-items: center; overflow: hidden;
+            background: color-mix(in srgb, var(--bg) 70%, transparent); border-bottom: 1px solid var(--line); }
+  .visual picture { display: grid; place-items: center; width: 100%; height: 100%; }
+  .visual video, .visual > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .visual.contain video { object-fit: contain; background: #000; }
+  .visual .lockup { width: 62%; height: auto; max-height: 60%; }
+  .visual { position: relative; }
+  .visual .tile { position: absolute; top: 10%; left: 50%; height: 80%; width: auto; transform: translateX(-50%); border-radius: 14px; }
+  .visual pre { margin: 0; padding: 18px 22px; width: 100%; box-sizing: border-box; overflow: hidden;
+                font: 13.5px/1.55 ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace; color: var(--ink); }
+  .visual pre .c { color: var(--muted); opacity: .8; } .visual pre .k { color: var(--link); }
+  .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .body h3 { margin: 0; font-size: 22px; line-height: 1.15; letter-spacing: -0.01em; }
+  .body p { margin: 0; color: var(--muted); }
+  .links { margin-top: auto; padding-top: 6px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .links a { color: var(--link); text-decoration: none; font-weight: 600; }
+  .links a:hover, .links a:focus-visible { text-decoration: underline; }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+
   footer {
-    position: fixed; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom));
-    display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 16px;
-    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #3A3F48;
+    position: relative; display: flex; align-items: center; justify-content: center; gap: 14px;
+    padding: 8px 16px max(28px, env(safe-area-inset-bottom));
+    font-size: 14px; line-height: 1.45; color: var(--muted);
   }
   footer img { width: 56px; height: 56px; border-radius: 50%; flex: none; display: block; }
   footer div { display: flex; flex-direction: column; text-align: left; }
-  footer a { color: #0E7490; text-decoration: none; }
+  footer a { color: var(--link); text-decoration: none; }
   footer a:hover, footer a:focus-visible { text-decoration: underline; }
-  @media (prefers-color-scheme: dark) {
-    footer { color: #D2D6DC; }
-    footer a { color: #22D3EE; }
-  }
 </style>
 </head>
 <body>
 <canvas id="field" aria-hidden="true"></canvas>
-<main id="logo"><img src="myos.svg" alt="m'yos Labs"></main>
+<main>
+  <section class="hero"><div id="logo"><img src="myos.svg" alt="m'yos Labs"></div></section>
+
+  <section class="showcase" aria-label="Projects">
+    <div class="grid">
+      <article class="card">
+        <div class="visual"><pre aria-label="mynixos module API example"><span class="c"># Enable what you need</span>
+<span class="k">my.users.alice</span> = {
+  graphical.enable = true;
+  dev.enable = true;
+  terminal.enable = true;
+  ai.enable = true;
+};</pre></div>
+        <div class="body">
+          <h3>mynixos</h3>
+          <p>NixOS and nix-darwin from one module tree. Defaults that work, <code>mkDefault</code> wherever a host should have the last word.</p>
+          <div class="links"><a href="https://github.com/i-am-logger/mynixos">GitHub</a></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="visual"><video src="projects/vogix-demo.mp4" poster="projects/vogix-poster.jpg" muted loop playsinline preload="metadata" aria-label="vogix desktop on Hyprland"></video></div>
+        <div class="body">
+          <h3>vogix</h3>
+          <p>A NixOS UX subsystem for unified desktop appearance and behavior: define it once, and vogix generates the configs for all your applications.</p>
+          <div class="links"><a href="https://github.com/i-am-logger/vogix">GitHub</a></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="visual"><picture>
+          <source media="(prefers-color-scheme: dark)" srcset="projects/baud-dark.svg">
+          <img class="lockup" src="projects/baud-light.svg" alt="baud"></picture></div>
+        <div class="body">
+          <h3>baud</h3>
+          <p>The terminal with character. A terminal emulator for macOS and Linux: every character a program sends, on your screen, drawn right and in time.</p>
+          <div class="links"><a href="https://github.com/baud-terminal/baud">GitHub</a></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="visual"><picture>
+          <source media="(prefers-color-scheme: dark)" srcset="projects/pr4xis-dark.jpg">
+          <img class="tile" src="projects/pr4xis-light.jpg" alt="pr4xis"></picture></div>
+        <div class="body">
+          <h3>pr4xis</h3>
+          <p>Axiomatic intelligence. Where LLMs predict the next token from training data, pr4xis derives the next claim from accepted axioms.</p>
+          <div class="links"><a href="https://pr4xis.dev">Try it</a><a href="https://github.com/i-am-logger/pr4xis">GitHub</a></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="visual contain"><video src="projects/rav-demo.mp4" poster="projects/rav-poster.jpg" muted loop playsinline preload="metadata" aria-label="rav spectrum analyser"></video></div>
+        <div class="body">
+          <h3>rav</h3>
+          <p>Rust audio visualiser: a real-time spectrum analyser with a retro look. Bars, peak caps and an oscilloscope, in truecolour.</p>
+          <div class="links"><a href="https://github.com/i-am-logger/rav">GitHub</a></div>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
 <footer>
   <img src="avatar.png" alt="i-am-logger" width="56" height="56">
   <div>
@@ -73,6 +162,19 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   svg.setAttribute("aria-label", "m'yos Labs");
   document.getElementById("logo").replaceChildren(document.importNode(svg, true));
 }).catch(() => {});
+
+{
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const vids = [...document.querySelectorAll(".visual video")];
+  const io = new IntersectionObserver(es => {
+    for (const e of es) {
+      if (e.isIntersecting && !calm.matches) e.target.play().catch(() => {});
+      else e.target.pause();
+    }
+  }, { threshold: 0.35 });
+  vids.forEach(v => io.observe(v));
+  calm.addEventListener("change", () => vids.forEach(v => calm.matches ? v.pause() : io.unobserve(v) || io.observe(v)));
+}
 </script>
 <script type="module">
 import * as THREE from "./vendor/three/three.module.min.js"; // three.js r170, vendored
