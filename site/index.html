@@ -48,6 +48,7 @@
     #labs .swell { transition: transform 280ms cubic-bezier(.34, 1.56, .64, 1); }
     #labs:hover .swell { transform: rotate(-35deg) scale(1.45); }
     #labs:hover .zap { animation: zap-l 60ms steps(1) infinite; }
+    #labs:hover .l { filter: url(#neon); }
   }
   @keyframes zap-s {
     0%   { transform: translate(5px, -3px); opacity: 1; }
@@ -75,6 +76,10 @@
   .cue svg { display: block; width: clamp(48px, 4.4vw, 64px); height: auto; }
   .cue .cursor { fill: #F4A32C; animation: blink 500ms step-end infinite; }
   @keyframes blink { 50% { opacity: 0; } }
+  /* the mark's cursor blinks by visibility: an opacity animation gets its own layer in Chromium
+     and paints over a swollen Labs */
+  #logo .cur { animation-name: blink-v; }
+  @keyframes blink-v { 50% { visibility: hidden; } }
   @media (prefers-reduced-motion: no-preference) { .cue { animation: bob 500ms ease-in-out infinite; } }
   @keyframes bob { 50% { transform: translateY(6px); } }
   @media (prefers-reduced-motion: reduce) { .cue .cursor { animation: none; } }
@@ -249,11 +254,19 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   const svg = new DOMParser().parseFromString(t, "image/svg+xml").documentElement;
   if (svg.nodeName !== "svg") return;
   svg.setAttribute("aria-label", "m'yos Labs");
+  // neon for Labs while it buzzes: a tight and a wide halo of its own colour over the glyphs
+  const ns = "http://www.w3.org/2000/svg", f = document.createElementNS(ns, "filter");
+  f.id = "neon"; f.setAttribute("x", "-40%"); f.setAttribute("y", "-120%");
+  f.setAttribute("width", "180%"); f.setAttribute("height", "340%");
+  f.innerHTML = '<feGaussianBlur in="SourceGraphic" stdDeviation="18" result="t"/>' +
+    '<feGaussianBlur in="SourceGraphic" stdDeviation="60" result="w"/>' +
+    '<feMerge><feMergeNode in="w"/><feMergeNode in="w"/><feMergeNode in="t"/><feMergeNode in="t"/><feMergeNode in="SourceGraphic"/></feMerge>';
+  (svg.querySelector("defs") || svg.insertBefore(document.createElementNS(ns, "defs"), svg.firstChild)).append(f);
   document.getElementById("logo").replaceChildren(document.importNode(svg, true));
 }).catch(() => {}).finally(() => requestAnimationFrame(() => {
   // the arrow keeps the mark cursor's beat: both 500 ms blinks and the bob start on the same tick
   for (const an of document.getAnimations())
-    if (["blink", "bob"].includes(an.animationName)) an.startTime = 0;
+    if (["blink", "blink-v", "bob"].includes(an.animationName)) an.startTime = 0;
 }));
 
 {
