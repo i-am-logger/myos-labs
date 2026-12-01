@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>m'yos Labs</title>
+<link rel="icon" href="myos.svg" type="image/svg+xml">
+<style>
+  /* VOICE: quiet, technical, alive
+     IDEA: a terminal's cell grid carrying event streams — baud's cells, m'yos's bus
+     PICTURE: the logo over a field of cells lit by moving events
+     COLOUR/TYPE: baud ground, cyan events, one amber cursor; logo is the only type
+     LAYOUT: one centred mark, full-bleed field behind it */
+  :root { color-scheme: light dark; --bg: #F3F4F6; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #15171B; } }
+  html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; }
+  #field { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  main { position: relative; height: 100%; display: grid; place-items: center; }
+  img { width: min(80vw, 960px); height: auto; display: block; }
+</style>
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<main><img src="myos.svg" alt="m'yos Labs"></main>
+
+<script type="module">
+import * as THREE from "./vendor/three/three.module.min.js"; // three.js r170, vendored
+
+THREE.ColorManagement.enabled = false; // shader writes the brand hex values as-is
+const canvas = document.getElementById("field");
+const dark = matchMedia("(prefers-color-scheme: dark)");
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+const hex = (h) => new THREE.Color(h);
+const THEME = {
+  dark:  { bg: hex("#15171B"), cell: hex("#22262E"), event: hex("#22D3EE"), amber: hex("#F4A32C"), gain: 1.0 },
+  light: { bg: hex("#F3F4F6"), cell: hex("#EBECEF"), event: hex("#0891B2"), amber: hex("#F4A32C"), gain: 0.6 },
+};
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "low-power" });
+} catch { canvas.remove(); }
+
+if (renderer) {
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const uniforms = {
+    uRes:   { value: new THREE.Vector2() },
+    uTime:  { value: 0 },
+    uCellH: { value: 26 },
+    uBg:    { value: new THREE.Color() },
+    uCell:  { value: new THREE.Color() },
+    uEvent: { value: new THREE.Color() },
+    uAmber: { value: new THREE.Color() },
+    uGain:  { value: 1 },
+  };
+
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: `void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: `
+      precision highp float;
+      uniform vec2 uRes; uniform float uTime, uCellH, uGain;
+      uniform vec3 uBg, uCell, uEvent, uAmber;
+
+      float h11(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+      void main(){
+        // baud's cell: 120 x 264
+        vec2 cs = vec2(uCellH * 120.0 / 264.0, uCellH);
+        vec2 id = floor(gl_FragCoord.xy / cs);
+        vec2 f  = fract(gl_FragCoord.xy / cs);
+        float cols = ceil(uRes.x / cs.x);
+
+        // the cell's block, inset so the grid reads as cells
+        float block = step(0.14, f.x) * step(f.x, 0.86) * step(0.10, f.y) * step(f.y, 0.90);
+
+        // event streams: some rows carry packets moving right, each with a fading trail
+        float r = h11(id.y + 0.5);
+        float ev = 0.0;
+        if (r < 0.34) {
+          float speed = 8.0 + 26.0 * h11(id.y + 7.3);
+          float len   = 6.0 + 18.0 * h11(id.y + 3.1);
+          float L     = cols + 60.0 + 40.0 * h11(id.y + 9.9);
+          float head  = mod(uTime * speed + h11(id.y + 1.7) * L, L) - 30.0;
+          float d = head - id.x;
+          ev = d >= 0.0 ? exp(-d / len) : 0.0;
+          ev *= step(0.5, h21(id + floor(uTime * speed) * 0.0 + 0.3)) * 0.35 + 0.65; // bit texture
+        }
+
+        // slow wave across the field, for depth
+        float wave = 0.5 + 0.5 * sin(id.x * 0.07 + id.y * 0.11 - uTime * 0.5);
+        wave *= 0.5 + 0.5 * sin(id.x * 0.023 - id.y * 0.05 + uTime * 0.21);
+
+        // keep the middle quiet so the logo reads
+        vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+        float quiet = smoothstep(0.18, 0.75, length(uv * vec2(0.62, 1.0)));
+
+        float lit = (0.10 * wave + 0.95 * ev) * quiet * uGain;
+        vec3 col = mix(uBg, uCell, block * (0.55 + 0.45 * wave * quiet));
+        col = mix(col, uEvent, clamp(lit, 0.0, 1.0) * block);
+
+        // a rare amber cursor, baud's blink: 250 ms on, 250 ms off
+        float slot = floor(uTime / 3.0);
+        float pick = h21(id + slot * 17.0);
+        float on = step(0.5, fract(uTime * 2.0)) < 0.5 ? 1.0 : 0.0;
+        if (pick > 0.9993) col = mix(col, uAmber, on * quiet * (0.6 + 0.4 * uGain));
+
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+  const applyTheme = () => {
+    const t = dark.matches ? THEME.dark : THEME.light;
+    uniforms.uBg.value.copy(t.bg); uniforms.uCell.value.copy(t.cell);
+    uniforms.uEvent.value.copy(t.event); uniforms.uAmber.value.copy(t.amber);
+    uniforms.uGain.value = t.gain;
+    renderer.setClearColor(t.bg);
+    if (still.matches) frame(performance.now());
+  };
+
+  const resize = () => {
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(innerWidth, innerHeight, false);
+    uniforms.uRes.value.set(innerWidth * dpr, innerHeight * dpr);
+    uniforms.uCellH.value = 26 * dpr;
+    if (still.matches) frame(performance.now());
+  };
+
+  const t0 = performance.now();
+  function frame(now) {
+    uniforms.uTime.value = still.matches ? 12.0 : (now - t0) / 1000;
+    renderer.render(scene, camera);
+  }
+  function loop(now) { frame(now); if (!still.matches) requestAnimationFrame(loop); }
+
+  dark.addEventListener("change", applyTheme);
+  still.addEventListener("change", () => { if (!still.matches) requestAnimationFrame(loop); else frame(0); });
+  addEventListener("resize", resize);
+  applyTheme(); resize();
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
