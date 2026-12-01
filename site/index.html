@@ -47,8 +47,8 @@
     #mark:hover .zap { animation: zap-s 90ms steps(1) infinite; }
     #labs .swell { transition: transform 280ms cubic-bezier(.34, 1.56, .64, 1); }
     #labs:hover .swell { transform: rotate(-35deg) scale(1.45); }
-    #labs:hover .zap { animation: zap-l 60ms steps(1) infinite; }
-    #labs:hover .l { filter: url(#neon); }
+    #labs:hover .zap { animation: zap-l 70ms steps(1) infinite; }
+    #labs:hover .l { filter: url(#neon-light); animation: hum 1.3s steps(1) infinite; }
   }
   @keyframes zap-s {
     0%   { transform: translate(5px, -3px); opacity: 1; }
@@ -56,13 +56,23 @@
     50%  { transform: translate(3px, 6px); opacity: 1; }
     75%  { transform: translate(-4px, -5px); opacity: .93; }
   }
+  /* Labs hums like a neon tube: a fine buzz, and the light catching now and then */
   @keyframes zap-l {
-    0%   { transform: translate(28px, -18px) rotate(3deg); opacity: 1; }
-    20%  { transform: translate(-32px, 22px) rotate(-4deg); opacity: .75; }
-    40%  { transform: translate(18px, 30px) rotate(2deg); opacity: 1; }
-    60%  { transform: translate(-24px, -26px) rotate(-2deg); opacity: .85; }
-    80%  { transform: translate(34px, 8px) rotate(4deg); opacity: 1; }
+    0%   { transform: translate(6px, -4px); }
+    25%  { transform: translate(-7px, 5px); }
+    50%  { transform: translate(4px, 7px); }
+    75%  { transform: translate(-5px, -6px); }
   }
+  @keyframes hum {
+    0% { opacity: 1; } 8% { opacity: .55; } 11% { opacity: 1; } 46% { opacity: .82; } 49% { opacity: 1; }
+    71% { opacity: .4; } 73% { opacity: .95; } 76% { opacity: .6; } 79% { opacity: 1; }
+  }
+  @media (prefers-color-scheme: dark) { #labs:hover .l { filter: url(#neon-dark); } }
+  .smoke { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+           pointer-events: none; filter: blur(6px);
+           background: radial-gradient(circle, rgba(120,126,136,.75), rgba(120,126,136,0) 70%); }
+  @media (prefers-color-scheme: dark) {
+    .smoke { background: radial-gradient(circle, rgba(210,215,224,.7), rgba(210,215,224,0) 70%); } }
 
   /* showcase */
   .showcase { box-sizing: border-box; position: relative; max-width: calc(1480px + (100vw - 1480px) * var(--dock, 0)); margin: 0 auto; padding: 22px max(3vw, 16px) 28px; }
@@ -254,16 +264,45 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   const svg = new DOMParser().parseFromString(t, "image/svg+xml").documentElement;
   if (svg.nodeName !== "svg") return;
   svg.setAttribute("aria-label", "m'yos Labs");
-  // neon for Labs while it buzzes: a tight and a wide halo of its own colour over the glyphs
-  const ns = "http://www.w3.org/2000/svg", f = document.createElementNS(ns, "filter");
-  f.id = "neon"; f.setAttribute("x", "-40%"); f.setAttribute("y", "-120%");
-  f.setAttribute("width", "180%"); f.setAttribute("height", "340%");
-  f.innerHTML = '<feGaussianBlur in="SourceGraphic" stdDeviation="10" result="t"/>' +
-    '<feGaussianBlur in="SourceGraphic" stdDeviation="30" result="w"/>' +
-    '<feComponentTransfer in="w" result="w"><feFuncA type="linear" slope=".6"/></feComponentTransfer>' +
-    '<feMerge><feMergeNode in="w"/><feMergeNode in="t"/><feMergeNode in="SourceGraphic"/></feMerge>';
-  (svg.querySelector("defs") || svg.insertBefore(document.createElementNS(ns, "defs"), svg.firstChild)).append(f);
+  // neon for Labs while it hums: a tight halo, a wide one, and on dark a near-white core like a lit tube
+  const ns = "http://www.w3.org/2000/svg";
+  const defs = svg.querySelector("defs") || svg.insertBefore(document.createElementNS(ns, "defs"), svg.firstChild);
+  const halo = '<feGaussianBlur in="SourceGraphic" stdDeviation="12" result="t"/>' +
+    '<feGaussianBlur in="SourceGraphic" stdDeviation="40" result="w"/>';
+  for (const [id, core] of [["neon-light", ""], ["neon-dark",
+      '<feComponentTransfer in="SourceGraphic" result="c"><feFuncR type="linear" slope=".5" intercept=".55"/>' +
+      '<feFuncG type="linear" slope=".5" intercept=".5"/><feFuncB type="linear" slope=".5" intercept=".5"/></feComponentTransfer>']]) {
+    const f = document.createElementNS(ns, "filter");
+    f.id = id; f.setAttribute("x", "-40%"); f.setAttribute("y", "-120%");
+    f.setAttribute("width", "180%"); f.setAttribute("height", "340%");
+    f.innerHTML = halo + core + '<feMerge><feMergeNode in="w"/><feMergeNode in="t"/><feMergeNode in="t"/>' +
+      '<feMergeNode in="SourceGraphic"/>' + (core ? '<feMergeNode in="c"/>' : '') + '</feMerge>';
+    defs.append(f);
+  }
   document.getElementById("logo").replaceChildren(document.importNode(svg, true));
+  const logoBox = document.getElementById("logo"), mark = logoBox.querySelector("#mark");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let puffing = 0;
+  const puff = () => {
+    const box = logoBox.getBoundingClientRect(), m = mark.getBoundingClientRect();
+    const k = box.width / logoBox.offsetWidth || 1;            // the dock scale, undone for local px
+    const x = (m.left - box.left + Math.random() * m.width * 0.92) / k;
+    const y = (m.top - box.top + m.height * (0.28 + Math.random() * 0.12)) / k;
+    const p = document.createElement("i");
+    p.className = "smoke"; p.style.left = x + "px"; p.style.top = y + "px";
+    logoBox.append(p);
+    const drift = (Math.random() - 0.5) * 50, rise = 90 + Math.random() * 70, s = 0.5 + Math.random() * 0.5;
+    p.animate([
+      { transform: `translate(0,0) scale(${s})`, opacity: 0 },
+      { transform: `translate(${drift * 0.3}px,${-rise * 0.25}px) scale(${s * 1.4})`, opacity: 1, offset: 0.15 },
+      { transform: `translate(${drift}px,${-rise}px) scale(${s * 3})`, opacity: 0 }
+    ], { duration: 1100 + Math.random() * 500, easing: "cubic-bezier(.2,.6,.4,1)" }).finished.then(() => p.remove());
+  };
+  mark.addEventListener("pointerenter", () => {
+    if (still.matches || !matchMedia("(hover: hover)").matches) return;
+    clearInterval(puffing); puffing = setInterval(puff, 90);     // one puff per buzz step
+  });
+  mark.addEventListener("pointerleave", () => clearInterval(puffing));
 }).catch(() => {}).finally(() => requestAnimationFrame(() => {
   // the arrow keeps the mark cursor's beat: both 500 ms blinks and the bob start on the same tick
   for (const an of document.getAnimations())
