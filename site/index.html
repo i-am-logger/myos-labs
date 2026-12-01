@@ -101,16 +101,22 @@
   .showcase h2 { margin: 0; text-align: center; font-size: clamp(34px, 4.6vw, 60px); line-height: 1.05;
                  letter-spacing: -0.015em; font-weight: 650; color: var(--ink);
                  text-shadow: 0 0 18px var(--glow), 0 0 42px var(--glow);
-                 /* it docks under the bar and stays; the cards pass beneath it */
-                 position: sticky; top: calc(20px + 0.35 * var(--dockw, 170px)); z-index: 8;
-                 padding: 10px 0 12px; margin-inline: calc(-1 * max(3vw, 16px)); }
-  .showcase h2::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-                 background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--line);
-                 backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: var(--dock, 0); }
+                 /* it docks under the bar and stays there, caged between the bar and the projects:
+                    bent while held, the cards fading out before they reach it */
+                 position: sticky; top: calc(20px + 0.35 * var(--dockw, 170px)); z-index: 8; padding: 10px 0 12px; }
+  .grid { -webkit-mask-image: linear-gradient(to bottom, transparent var(--cage, -999px), #000 calc(var(--cage, -999px) + 48px));
+          mask-image: linear-gradient(to bottom, transparent var(--cage, -999px), #000 calc(var(--cage, -999px) + 48px)); }
   /* the bend: letters sag or bow along a parabola, k = 1 - x² across the word, by --bend px */
   @property --bend { syntax: "<number>"; inherits: true; initial-value: 0; }
-  .showcase h2 .ch { display: inline-block; white-space: pre;
-                     transform: translateY(calc(var(--bend) * var(--k) * 1px)) scaleY(calc(1 - var(--bend) * var(--k) * 0.004)); }
+  @property --sq { syntax: "<number>"; inherits: true; initial-value: 0; }
+  /* caged: the word is a beam in three-point bending, the bar pressing its middle, the projects holding its
+     ends. Each letter sits at --a = 2w(ξ) - 1 on the deflection curve (1 middle, -1 ends) and is moved by
+     --bend · --a. Where it touches (--cu at the bar, --cd on the projects) it flattens by --sq with its
+     area kept (incompressible: sx·sy = 1), top held at the bar, bottom held on the projects */
+  .showcase h2 .ch { display: inline-block; white-space: pre; --a: 0; --cu: 0; --cd: 0;
+    --f: calc(var(--sq) * (var(--cu) + var(--cd)));
+    transform: translateY(calc(var(--bend) * var(--a) * 1px + (var(--cd) - var(--cu)) * var(--sq) * 0.5em))
+               scale(calc(1 / (1 - var(--f))), calc(1 - var(--f))); }
   /* the cue: baud's prompt turned down, its cursor under it */
   .cue { display: block; margin: clamp(6px, 1.2vh, 12px) auto clamp(14px, 2.4vh, 26px); padding: 6px; border: 0;
          background: none; cursor: pointer; color: var(--ink); opacity: calc(1 - var(--dock, 0));
@@ -137,6 +143,8 @@
   .grid { filter: blur(calc((1 - var(--dock, 0)) * 6px)); opacity: calc(0.45 + 0.55 * var(--dock, 0)); }
   /* three to a row, the last row centred; two on tablets; one on phones */
   .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 0 auto;
+          /* docked, the arrow's room closes and the projects come up against the heading */
+          margin-top: calc(-1 * var(--dock, 0) * var(--cueh, 0px) - var(--pull, 0px));
           max-width: calc(1180px + (100% - 1180px) * var(--dock, 0)); }
   .card { box-sizing: border-box; flex: 0 1 calc((100% - 36px) / 3); min-width: 0; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line);
           border-radius: 16px; overflow: hidden; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
@@ -167,11 +175,23 @@
   @media (max-width: 600px) { .card { flex-basis: 100%; } }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
 
+  /* the outro: a full screen of its own, the profile and the share links centred, growing as it arrives
+     (--outro 0..1), "Our projects" above them with the arrow turned up, back to the projects */
   footer {
-    position: relative; display: flex; align-items: center; justify-content: center; gap: 14px;
-    padding: 8px 16px max(28px, env(safe-area-inset-bottom));
+    position: relative; min-height: 100svh; box-sizing: border-box; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: clamp(18px, 3vh, 36px);
+    padding: calc(20px + 0.35 * var(--dockw, 170px)) 16px max(28px, env(safe-area-inset-bottom));
     font-size: 14px; line-height: 1.45; color: var(--muted);
   }
+  footer .who, footer .share { transform: scale(calc(0.75 + 0.45 * var(--outro, 0))); transform-origin: center; }
+  footer .who { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+  footer .back { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: none;
+                 cursor: pointer; color: var(--ink); padding: 6px; opacity: var(--outro, 0); }
+  footer .back-title { font-size: clamp(34px, 4.6vw, 60px); line-height: 1.05; letter-spacing: -0.015em;
+                       font-weight: 650; text-shadow: 0 0 18px var(--glow), 0 0 42px var(--glow); }
+  footer .back svg { width: clamp(48px, 4.4vw, 64px); height: auto; }
+  footer .back .cursor { animation: blink 500ms step-end infinite; }
+  footer .back:focus-visible { outline: 2px solid var(--neon); outline-offset: 4px; border-radius: 8px; }
   footer img { width: 112px; height: 112px; border-radius: 50%; flex: none; display: block; }
   footer div { display: flex; flex-direction: column; text-align: left; font-size: 28px; line-height: 1.3; }
   @media (max-width: 760px) { footer img { width: 72px; height: 72px; } footer div { font-size: 18px; } }
@@ -184,13 +204,13 @@
   footer .sponsor:hover, footer .sponsor:focus-visible { text-decoration: none; border-color: #DB61A2; }
   @media (max-width: 480px) { footer { flex-wrap: wrap; } }
   /* share: monochrome marks in the text colour, white on dark, black on light */
-  footer { flex-wrap: wrap; }
-  footer .share { flex-basis: 100%; display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
+  footer .share { display: flex; justify-content: center; gap: 6px; }
   footer .share a, footer .share button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
     border: 0; border-radius: 50%; background: none; color: var(--ink); opacity: .7; cursor: pointer; }
   footer .share a:hover, footer .share a:focus-visible, footer .share button:hover, footer .share button:focus-visible
     { opacity: 1; background: var(--line); text-decoration: none; }
-  footer .share svg { width: 18px; height: 18px; fill: currentColor; }
+  footer .share svg { width: 22px; height: 22px; fill: currentColor; }
+  footer .share a, footer .share button { width: 44px !important; height: 44px !important; }
   footer .share [data-share="copy"].done { color: #22C55E; opacity: 1; }
 </style>
 </head>
@@ -304,12 +324,21 @@
   </section>
 </main>
 <footer>
+  <button class="back" type="button" aria-label="Back to the projects">
+    <span class="back-title">Our projects</span>
+    <svg viewBox="160 232 96 68" aria-hidden="true">
+      <path transform="rotate(-90 208.27 255.36)" d="M210.37 301.82H188.99L206.17 255.36L188.99 208.91H210.37L227.55 255.62Z" fill="currentColor"/>
+      <rect class="cursor" x="189" y="284" width="38" height="14" fill="#F4A32C"/>
+    </svg>
+  </button>
+  <div class="who">
   <img src="avatar.png" alt="i-am-logger" width="112" height="112">
   <div>
     <a href="https://github.com/i-am-logger/myos-labs">github.com/i-am-logger/myos-labs</a>
     <span>Copyright © 2026 i-am-logger · CC BY-NC-SA 4.0</span>
   </div>
   <a class="sponsor" href="https://github.com/sponsors/i-am-logger" aria-label="Support i-am-logger on GitHub Sponsors"><span aria-hidden="true">♥</span> Sponsor</a>
+  </div>
   <nav class="share" aria-label="Share this page">
     <a data-share="x" href="#" target="_blank" rel="noopener" aria-label="Share on X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg></a>
     <a data-share="facebook" href="#" target="_blank" rel="noopener" aria-label="Share on Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg></a>
@@ -443,6 +472,8 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     hero.style.height = Math.max(0, inkBottom + gap + Math.min(drop, room) - title.offsetTop) + "px";
     // and the section under it is tall enough for the second stop to be reached on any window
     const pad = parseFloat(getComputedStyle(showcase).paddingTop);
+    const cue = showcase.querySelector(".cue"), cs = getComputedStyle(cue);
+    showcase.style.setProperty("--cueh", Math.max(0, cue.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom) - 6) + "px");
     showcase.style.minHeight = Math.max(0, innerHeight - (20 + 0.35 * Math.min(200, Math.max(140, innerWidth * 0.14))) + pad - footer.offsetHeight) + "px";
   };
   function logoTop(big) { return Math.max(8, innerHeight * 0.40 - big * ASPECT / 2); }
@@ -468,26 +499,33 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   // one gesture moves between the two stops: the mark at the top, and the projects under the dock
   // the heading's sticky top is the bar's height; the second stop puts it exactly there
   const barHeight = () => 20 + 0.35 * Math.min(200, Math.max(140, innerWidth * 0.14));
-  const titleTop = () => showcase.offsetTop + parseFloat(getComputedStyle(showcase).paddingTop);
+  const titleTop = () => showcase.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(showcase).paddingTop);
   function snapPoint() { return Math.max(0, titleTop() - barHeight()); }
   let gliding = false;
   const GLIDE_MS = 560;
-  const glide = (top) => {
-    if (calm.matches) { scrollTo(0, top); return; }
+  const glide = (top, done) => {
+    if (calm.matches) { scrollTo(0, top); done?.(); return; }
     gliding = true;
     const from = scrollY, start = performance.now();
     const tick = (now) => {
       const t = Math.min(1, (now - start) / GLIDE_MS);
       const e = 1 - Math.pow(1 - t, 3);            // ease-out: snappy start, soft landing
       scrollTo(0, from + (top - from) * e);
-      if (t < 1) requestAnimationFrame(tick); else gliding = false;
+      if (t < 1) requestAnimationFrame(tick); else { gliding = false; done?.(); }
     };
     requestAnimationFrame(tick);
   };
+  // the third stop: the outro filling the screen; going back lands where the projects end at the bottom
+  const outroStop = () => footer.offsetTop;
+  const projectsEnd = () => Math.max(snapPoint(), outroStop() - innerHeight);
   // direction > 0 is down; returns true when the gesture was taken
   const step = (direction) => {
-    const stop = snapPoint();
+    const stop = snapPoint(), end = outroStop();
     if (direction > 0 && scrollY < stop - 2) { glide(stop); return true; }
+    if (direction > 0 && scrollY < end - 2 && showcase.getBoundingClientRect().bottom <= innerHeight + 2) {
+      glide(end, () => jump()); return true;
+    }
+    if (direction < 0 && scrollY >= end - 2 && end > stop + 2) { glide(projectsEnd()); return true; }
     if (direction < 0 && scrollY > 0 && scrollY <= stop + 2) { glide(0); return true; }
     return false;
   };
@@ -510,35 +548,93 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   }, { passive: true });
   addEventListener("scroll", queue, { passive: true });
 
-  // "Our projects" bends when it docks: a damped spring, b(t) = -A·e^(-t/τ)·cos(ωt), its middle carried
-  // up past the bar line by its own momentum, then settling
+  // "Our projects" caged between the bar and the projects, a beam in three-point bending.
+  //  shape   a simply supported beam with a centre load deflects as w(ξ) = 3ξ - 4ξ³ (ξ ≤ ½, mirrored),
+  //          normalised to 1 at the middle: δ(x) = P·x(3L² - 4x²)/48EI, δmax = PL³/48EI
+  //  motion  the deflection is one mode of a damped spring, x'' + 2ζωn·x' + ωn²·x = 0, released from where
+  //          it was with the speed it arrived at: x(t) = e^(-ζωn t)[x0 cos ωd t + (v0 + ζωn x0)/ωd · sin ωd t],
+  //          ωd = ωn√(1 - ζ²)
+  //  squeeze overshoot past contact can't pass the bar or the projects, so it goes into flattening
+  const spring = (from, to, v0, zeta = 0.28, hz = 3.4) => {
+    const wn = 2 * Math.PI * hz, wd = wn * Math.sqrt(1 - zeta * zeta), x0 = from - to;
+    return t => to + Math.exp(-zeta * wn * t) * (x0 * Math.cos(wd * t) + (v0 + zeta * wn * x0) / wd * Math.sin(wd * t));
+  };
   {
-    const chars = [...title.textContent];
     title.setAttribute("aria-label", title.textContent);
-    title.replaceChildren(...chars.map((c, i) => {
-      const x = chars.length > 1 ? (2 * i) / (chars.length - 1) - 1 : 0, s = document.createElement("span");
-      s.className = "ch"; s.textContent = c; s.style.setProperty("--k", (1 - x * x).toFixed(3)); s.setAttribute("aria-hidden", "true");
+    const chars = [...title.textContent].map(c => {
+      const s = document.createElement("span"); s.className = "ch"; s.textContent = c; s.setAttribute("aria-hidden", "true");
       return s;
-    }));
-    let stuck = false;
-    const bend = () => {
-      if (calm.matches) return;
-      const A = Math.min(22, title.offsetHeight * 0.3), frames = [];
-      for (let i = 0; i <= 24; i++) {
-        const t = i / 24 * 0.75;
-        frames.push({ "--bend": -A * Math.exp(-t / 0.16) * Math.cos(2 * Math.PI * t / 0.3) });
-      }
-      frames[frames.length - 1]["--bend"] = 0;
-      title.animate(frames, { duration: 750, easing: "linear" });
+    });
+    title.replaceChildren(...chars);
+    // each letter's place on the beam, ξ from its centre across the word's ink
+    const place = () => {
+      const r = chars.map(c => c.getBoundingClientRect()), left = r[0].left, width = r.at(-1).right - left;
+      chars.forEach((c, i) => {
+        const xi = Math.min(1, Math.max(0, (r[i].left + r[i].width / 2 - left) / width)), q = Math.min(xi, 1 - xi);
+        const a = 2 * (3 * q - 4 * q ** 3) - 1;          // w(ξ) = 3ξ - 4ξ³ on [0, ½], mapped to -1..1
+        c.style.setProperty("--a", a.toFixed(4));
+        c.style.setProperty("--cu", (Math.max(0, a) ** 6).toFixed(4));   // contact with the bar
+        c.style.setProperty("--cd", (Math.max(0, -a) ** 6).toFixed(4));  // contact with the projects
+      });
     };
-    addEventListener("scroll", () => {
-      const now = title.getBoundingClientRect().top <= barHeight() + 0.5 && scrollY > 0;
-      if (now && !stuck) { bend(); title.dataset.bends = +(title.dataset.bends || 0) + 1; }
+    place(); addEventListener("resize", place);
+    let stuck = false;
+    const grid = showcase.querySelector(".grid");
+    // held: it settles bent by `held` px; released: it springs back straight. v0 is the arrival speed, px/s
+    // flattening: 0.1 at rest in contact, plus whatever the spring carries past contact
+    const squeeze = b => { const o = Math.abs(b) / Math.max(4, Math.abs(held));
+      return Math.min(0.22, 0.1 * Math.min(1, o) + 0.25 * Math.max(0, o - 1)); };
+    const bend = (from, to, v0) => {
+      const hold = () => { title.style.setProperty("--bend", to); title.style.setProperty("--sq", squeeze(to)); };
+      title.getAnimations().forEach(a => a.cancel());
+      if (calm.matches) { hold(); return; }
+      const x = spring(from, to, v0), T = 1.1, frames = [];
+      for (let i = 0; i <= 44; i++) { const b = x(i / 44 * T); frames.push({ "--bend": b, "--sq": squeeze(b) }); }
+      frames[44] = { "--bend": to, "--sq": squeeze(to) };
+      hold(); title.animate(frames, { duration: T * 1000, easing: "linear" });
+    };
+    // held, the middle reaches the bar and the ends reach the projects: measure the straight word's gaps,
+    // close the lower one to match the upper, and bend by that much
+    let held = -12;
+    const measure = () => {
+      title.getAnimations().forEach(a => a.cancel());
+      title.style.setProperty("--bend", 0); title.style.setProperty("--sq", 0);
+      const ch = title.querySelectorAll(".ch"), mid = ch[ch.length >> 1].getBoundingClientRect();
+      const end = ch[0].getBoundingClientRect(), barBottom = document.querySelector(".dockbar").getBoundingClientRect().bottom;
+      const up = mid.top + mid.height * 0.18 - barBottom;          // to the ink, not the line box
+      const down = grid.getBoundingClientRect().top - (end.bottom - end.height * 0.2);
+      const pull = parseFloat(showcase.style.getPropertyValue("--pull")) || 0;
+      showcase.style.setProperty("--pull", Math.max(0, pull + down - up).toFixed(1) + "px");
+      held = -Math.max(4, up);
+    };
+    const cage = () => {
+      const r = title.getBoundingClientRect(), now = r.top <= barHeight() + 1.5 && scrollY > 0;
+      if (now && !stuck) { measure(); bend(0, held, -18 * Math.abs(held)); title.dataset.bends = +(title.dataset.bends || 0) + 1; }
+      if (!now && stuck) bend(held, 0, 0);
       stuck = now;
-    }, { passive: true });
+      // the cards fade out as they reach the caged heading
+      grid.style.setProperty("--cage", now ? (r.bottom - grid.getBoundingClientRect().top - 8).toFixed(1) + "px" : "-999px");
+    };
+    addEventListener("scroll", cage, { passive: true }); cage();
   }
   addEventListener("resize", () => { fitRunway(); queue(); });
   document.querySelector(".cue").addEventListener("click", () => step(1));
+  // "Our projects" lands above the profile with a hop: a damped spring on its height
+  const back = footer.querySelector(".back");
+  const jump = () => {
+    if (calm.matches) return;
+    const x = spring(0, 0, -520, 0.3, 2.6), frames = [];          // a hop: launched up at 520 px/s
+    for (let i = 0; i <= 40; i++) frames.push({ transform: `translateY(${x(i / 40).toFixed(2)}px)` });
+    frames[40].transform = "translateY(0)";
+    back.animate(frames, { duration: 1000, easing: "linear" });
+  };
+  back.addEventListener("click", () => glide(projectsEnd()));
+  // --outro: how far the outro has come up the screen
+  const outro = () => {
+    const t = Math.min(1, Math.max(0, 1 - footer.getBoundingClientRect().top / innerHeight));
+    document.documentElement.style.setProperty("--outro", (t * t * (3 - 2 * t)).toFixed(4));
+  };
+  addEventListener("scroll", outro, { passive: true }); addEventListener("resize", outro); outro();
   logo.addEventListener("click", () => {
     if (logo.classList.contains("docked")) scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" });
   });
