@@ -64,7 +64,7 @@
   }
 
   /* showcase */
-  .showcase { position: relative; max-width: calc(1480px + (100vw - 1480px) * var(--dock, 0)); margin: 0 auto; padding: clamp(32px, 6vh, 64px) max(3vw, 16px) 28px; }
+  .showcase { position: relative; max-width: calc(1480px + (100vw - 1480px) * var(--dock, 0)); margin: 0 auto; padding: 22px max(3vw, 16px) 28px; }
   .showcase h2 { margin: 0 0 clamp(18px, 3vh, 28px); text-align: center; font-size: clamp(26px, 3.2vw, 36px);
                  line-height: 1.1; letter-spacing: -0.01em; font-weight: 650; }
   /* three to a row, the last row centred; two on tablets; one on phones */
@@ -250,7 +250,7 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     frame = 0;
     const big = logo.getBoundingClientRect().width / (parseFloat(logo.dataset.scale) || 1);
     const docked = Math.min(200, Math.max(140, innerWidth * 0.14));
-    const t = Math.min(1, Math.max(0, scrollY / Math.max(1, hero.offsetHeight * 0.6)));
+    const t = Math.min(1, Math.max(0, scrollY / Math.max(1, snapPoint())));
     const e = t * t * (3 - 2 * t);
     const x0 = (innerWidth - big) / 2, y0 = (innerHeight - big * ASPECT) / 2;
     const x1 = 18 - INK_LEFT * docked, y1 = 10 - INK_TOP * docked * ASPECT;
@@ -262,6 +262,45 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     logo.classList.toggle("docked", e > 0.98);
   };
   const queue = () => { if (!frame) frame = requestAnimationFrame(update); };
+
+  // one gesture moves between the two stops: the mark at the top, and the projects under the dock
+  const showcase = document.querySelector(".showcase");
+  function snapPoint() {
+    const bar = 20 + 0.35 * Math.min(200, Math.max(140, innerWidth * 0.14));
+    return Math.max(0, showcase.offsetTop - bar);
+  }
+  let gliding = false;
+  const glide = (top) => {
+    gliding = true;
+    scrollTo({ top, behavior: calm.matches ? "auto" : "smooth" });
+    const settle = () => { if (Math.abs(scrollY - top) < 2) { gliding = false; } else { requestAnimationFrame(settle); } };
+    requestAnimationFrame(settle);
+    setTimeout(() => { gliding = false; }, 1200);
+  };
+  // direction > 0 is down; returns true when the gesture was taken
+  const step = (direction) => {
+    const stop = snapPoint();
+    if (direction > 0 && scrollY < stop - 2) { glide(stop); return true; }
+    if (direction < 0 && scrollY > 0 && scrollY <= stop + 2) { glide(0); return true; }
+    return false;
+  };
+  addEventListener("wheel", (e) => {
+    if (gliding) { e.preventDefault(); return; }
+    if (e.deltaY && step(Math.sign(e.deltaY))) e.preventDefault();
+  }, { passive: false });
+  addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea, [contenteditable]")) return;
+    const down = ["PageDown", "ArrowDown", " "].includes(e.key) && !e.shiftKey;
+    const up = ["PageUp", "ArrowUp"].includes(e.key) || (e.key === " " && e.shiftKey);
+    if ((down || up) && (gliding || step(down ? 1 : -1))) e.preventDefault();
+  });
+  let touchY = null;
+  addEventListener("touchstart", (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+  addEventListener("touchend", (e) => {
+    if (touchY === null) return;
+    const dy = touchY - e.changedTouches[0].clientY; touchY = null;
+    if (Math.abs(dy) > 30) step(Math.sign(dy));
+  }, { passive: true });
   addEventListener("scroll", queue, { passive: true });
   addEventListener("resize", queue);
   logo.addEventListener("click", () => {
