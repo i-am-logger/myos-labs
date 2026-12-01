@@ -5,7 +5,7 @@ The m'yos Labs mark and the [myoslabs.com](https://myoslabs.com) landing page, d
 | path | what |
 | --- | --- |
 | `site/` | the published page: `index.html`, `myos.svg`, `avatar.png`, three.js r170 vendored under `vendor/three/` (MIT, its `LICENSE` beside it) |
-| `site/projects/` | the showcase's media, taken from each project's repo: baud's plasma films and still lockups, pr4xis's logo, the vogix demo (the vogix desktop concept cycling land, sea, air, space and cyber, day and night), the rav demo (re-encoded from its GIF), and the macos-liquid-glass and claude-stats screenshots from their READMEs (the account line in claude-stats blurred) |
+| `site/projects/` | the showcase's media, taken from each project's repo: baud's plasma films and still lockups, pr4xis's logo, the vogix demo (the vogix desktop concept cycling land, sea, air, space and cyber, day and night) and the rav demo (re-encoded from its GIF) |
 | `logos/myos-labs-auto.svg` | the single logo: follows `prefers-color-scheme`, transparent ground |
 | `logos/myos-auto.svg` | the myos logo: m'yos without Labs, same rules |
 | `logos/myos-tight.svg`, `logos/myos-labs-tight.svg` | the same, cropped to the ink, for terminals and icons |

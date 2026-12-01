@@ -16,8 +16,6 @@ m'yos Labs is the umbrella for i-am-logger's open-source projects.
 | [pr4xis](https://github.com/i-am-logger/pr4xis) | Axiomatic intelligence: derives the next claim from accepted axioms instead of predicting the next token. Runs entirely in the browser at [pr4xis.dev](https://pr4xis.dev). |
 | [rav](https://github.com/i-am-logger/rav) | Rust audio visualiser: a real-time spectrum analyser with a retro look. Bars, peak caps and an oscilloscope, in truecolour. |
 | [nix-license](https://github.com/i-am-logger/nix-license) | A NixOS module that checks every package's license against your declared usage at build time; replaces `allowUnfree`. Built on [SALT](https://github.com/i-am-logger/salt), a taxonomy of 2649 software licenses. |
-| [macos-liquid-glass](https://github.com/i-am-logger/macos-liquid-glass) | Liquid Glass windows on macOS that follow System Settings ▸ Appearance ▸ Icon & widget style, tracked live. |
-| [claude-stats](https://github.com/i-am-logger/claude-stats) | A TUI dashboard for monitoring Claude Code usage limits and active sessions. |
 
 Building the site and the logos: [DEVELOPMENT.md](DEVELOPMENT.md).
 
