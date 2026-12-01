@@ -45,21 +45,11 @@
   .hot .zap, .hot .swell { transform-box: fill-box; transform-origin: center; }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     #mark:hover .zap { animation: zap-s 90ms steps(1) infinite; }
-    /* friction heats the letters: they go lava red and glow orange-yellow, and cool when left */
-    #mark .w, #mark .k { filter: url(#heat); --hot: color-mix(in srgb, var(--base) 50%, #C8331B);
-                         --ice: color-mix(in srgb, var(--rest) 35%, #BDEBFF); }
-    #mark:hover .w, #mark:hover .k { fill: var(--hot); transition: fill 1.6s ease-in; }
-    #mark.cool .w, #mark.cool .k { animation: cool 900ms ease-out; }
     #labs .swell { transition: transform 280ms cubic-bezier(.34, 1.56, .64, 1); }
     #labs:hover .swell { transform: rotate(-35deg) scale(1.45); }
     #labs:hover .zap { animation: zap-l 70ms steps(1) infinite; }
     #labs:hover .l { filter: url(#neon-light); animation: hum 1.3s steps(1) infinite; }
   }
-  /* each glyph's resting colour, and the colour it heats from (the cyan y heats from the grey) */
-  #mark .w { --rest: #A9AEB7; --base: #A9AEB7; } #mark .k { --rest: #0891B2; --base: #A9AEB7; }
-  @media (prefers-color-scheme: dark) {
-    #mark .w { --rest: #5E636E; --base: #5E636E; } #mark .k { --rest: #F3F4F6; --base: #F3F4F6; } }
-  @keyframes cool { 0% { fill: var(--hot); } 30% { fill: var(--ice); } 100% { fill: var(--rest); } }
   @keyframes zap-s {
     0%   { transform: translate(5px, -3px); opacity: 1; }
     25%  { transform: translate(-6px, 4px); opacity: .9; }
@@ -78,11 +68,14 @@
     71% { opacity: .4; } 73% { opacity: .95; } 76% { opacity: .6; } 79% { opacity: 1; }
   }
   @media (prefers-color-scheme: dark) { #labs:hover .l { filter: url(#neon-dark); } }
-  .smoke { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
-           pointer-events: none; filter: blur(6px);
-           background: radial-gradient(circle, rgba(120,126,136,.75), rgba(120,126,136,0) 70%); }
+  /* steam (laze): white, lit warm from below while the lava glows (--warm 0..1) */
+  @property --warm { syntax: "<number>"; inherits: false; initial-value: 0; }
+  .steam { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+           pointer-events: none; filter: blur(6px); --tint: color-mix(in srgb, #FFB060 calc(var(--warm) * 70%), #FFFFFF);
+           background: radial-gradient(circle, color-mix(in srgb, var(--tint) 85%, transparent),
+                       color-mix(in srgb, #8A9099 30%, transparent) 45%, transparent 70%); }
   @media (prefers-color-scheme: dark) {
-    .smoke { background: radial-gradient(circle, rgba(210,215,224,.7), rgba(210,215,224,0) 70%); } }
+    .steam { background: radial-gradient(circle, color-mix(in srgb, var(--tint) 80%, transparent), transparent 70%); } }
 
   /* showcase */
   .showcase { box-sizing: border-box; position: relative; max-width: calc(1480px + (100vw - 1480px) * var(--dock, 0)); margin: 0 auto; padding: 22px max(3vw, 16px) 28px; }
@@ -322,18 +315,6 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   const defs = svg.querySelector("defs") || svg.insertBefore(document.createElementNS(ns, "defs"), svg.firstChild);
   const halo = '<feGaussianBlur in="SourceGraphic" stdDeviation="12" result="t"/>' +
     '<feGaussianBlur in="SourceGraphic" stdDeviation="40" result="w"/>';
-  // heat: the glow's strength is how much redder than green a letter is, so it grows as the letters heat
-  {
-    const f = document.createElementNS(ns, "filter");
-    f.id = "heat"; f.setAttribute("filterUnits", "userSpaceOnUse");
-    f.setAttribute("x", "-400"); f.setAttribute("y", "-1300"); f.setAttribute("width", "4000"); f.setAttribute("height", "2100");
-    f.innerHTML =
-      '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 .5  0 0 0 0 .08  3 -3 0 0 0" result="o"/>' +
-      '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 .8  0 0 0 0 .3  1.6 -1.6 0 0 0" result="y"/>' +
-      '<feGaussianBlur in="o" stdDeviation="70" result="w"/><feGaussianBlur in="y" stdDeviation="30" result="c"/>' +
-      '<feMerge><feMergeNode in="w"/><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge>';
-    defs.append(f);
-  }
   for (const [id, core] of [["neon-light", ""], ["neon-dark",
       '<feComponentTransfer in="SourceGraphic" result="c"><feFuncR type="linear" slope=".5" intercept=".55"/>' +
       '<feFuncG type="linear" slope=".5" intercept=".5"/><feFuncB type="linear" slope=".5" intercept=".5"/></feComponentTransfer>']]) {
@@ -346,35 +327,8 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   }
   document.getElementById("logo").replaceChildren(document.importNode(svg, true));
   const logoBox = document.getElementById("logo"), mark = logoBox.querySelector("#mark");
-  const glyphs = [...mark.querySelectorAll(".w, .k path")];
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
-  let puffing = 0;
-  const puff = () => {
-    // from anywhere on the letters: a random glyph, a random point on it
-    const box = logoBox.getBoundingClientRect(), m = glyphs[Math.floor(Math.random() * glyphs.length)].getBoundingClientRect();
-    const k = box.width / logoBox.offsetWidth || 1;            // the dock scale, undone for local px
-    const x = (m.left - box.left + Math.random() * m.width) / k;
-    const y = (m.top - box.top + Math.random() * m.height) / k;
-    const p = document.createElement("i");
-    p.className = "smoke"; p.style.left = x + "px"; p.style.top = y + "px";
-    logoBox.append(p);
-    const drift = (Math.random() - 0.5) * 50, rise = 90 + Math.random() * 70, s = 0.5 + Math.random() * 0.5;
-    p.animate([
-      { transform: `translate(0,0) scale(${s})`, opacity: 0 },
-      { transform: `translate(${drift * 0.3}px,${-rise * 0.25}px) scale(${s * 1.4})`, opacity: 1, offset: 0.15 },
-      { transform: `translate(${drift}px,${-rise}px) scale(${s * 3})`, opacity: 0 }
-    ], { duration: 1100 + Math.random() * 500, easing: "cubic-bezier(.2,.6,.4,1)" }).finished.then(() => p.remove());
-  };
-  mark.addEventListener("pointerenter", () => {
-    if (still.matches || !matchMedia("(hover: hover)").matches) return;
-    clearInterval(puffing); puffing = setInterval(puff, 90);     // one puff per buzz step
-  });
-  mark.addEventListener("pointerleave", () => {
-    clearInterval(puffing);
-    // quenched: a quick flash of ice, then back to rest
-    mark.classList.remove("cool"); void mark.getBoundingClientRect(); mark.classList.add("cool");
-  });
-  mark.addEventListener("animationend", e => { if (e.animationName === "cool") mark.classList.remove("cool"); });
+  // heat, quench, ice and steam: physics and colours in thermal.js
+  import("./thermal.js").then(t => t.attach(mark, logoBox, matchMedia("(prefers-reduced-motion: reduce)"))).catch(() => {});
   applyTheme();   // the inlined mark brings its own colour-scheme rules
 }).catch(() => {}).finally(() => requestAnimationFrame(() => {
   // the arrow keeps the mark cursor's beat: both 500 ms blinks and the bob start on the same tick
