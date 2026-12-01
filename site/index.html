@@ -33,7 +33,7 @@
   #field { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   .hero { position: relative; min-height: 100svh; box-sizing: border-box; display: grid; place-items: center; padding: 24px 16px; }
   /* the mark: fixed, moved by script from the centre of the first screen to a dock at the top left */
-  #logo { position: fixed; left: 0; top: 0; z-index: 10; transform-origin: 0 0; will-change: transform;
+  #logo { position: fixed; left: 0; top: 0; z-index: 1000; transform-origin: 0 0; will-change: transform;
           width: min(92vw, 1280px, 150svh); }
   #logo > img, #logo > svg { width: 100%; height: auto; display: block; overflow: visible; }
   #logo.docked { cursor: pointer; }
@@ -75,7 +75,7 @@
   .cue svg { display: block; width: clamp(48px, 4.4vw, 64px); height: auto; }
   .cue .cursor { fill: #F4A32C; animation: blink 500ms step-end infinite; }
   @keyframes blink { 50% { opacity: 0; } }
-  @media (prefers-reduced-motion: no-preference) { .cue { animation: bob 1.8s ease-in-out infinite; } }
+  @media (prefers-reduced-motion: no-preference) { .cue { animation: bob 500ms ease-in-out infinite; } }
   @keyframes bob { 50% { transform: translateY(6px); } }
   @media (prefers-reduced-motion: reduce) { .cue .cursor { animation: none; } }
   .cue:focus-visible { outline: 2px solid var(--neon); outline-offset: 4px; border-radius: 8px; }
@@ -107,6 +107,8 @@
   .links { margin-top: auto; padding-top: 6px; display: flex; gap: 6px 16px; flex-wrap: wrap; }
   .links a { color: var(--link); text-decoration: none; font-weight: 600; }
   .links a:hover, .links a:focus-visible { text-decoration: underline; }
+  .links .stars { margin-left: 6px; font-weight: 500; opacity: .8; font-variant-numeric: tabular-nums; }
+  .links .stars::before { content: "\2605\00a0"; color: #F4A32C; }
   @media (max-width: 900px) { .card { flex-basis: calc((100% - 18px) / 2); } }
   @media (max-width: 600px) { .card { flex-basis: 100%; } }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
@@ -248,7 +250,11 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   if (svg.nodeName !== "svg") return;
   svg.setAttribute("aria-label", "m'yos Labs");
   document.getElementById("logo").replaceChildren(document.importNode(svg, true));
-}).catch(() => {});
+}).catch(() => {}).finally(() => requestAnimationFrame(() => {
+  // the arrow keeps the mark cursor's beat: both 500 ms blinks and the bob start on the same tick
+  for (const an of document.getAnimations())
+    if (["blink", "bob"].includes(an.animationName)) an.startTime = 0;
+}));
 
 {
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -268,13 +274,18 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   let frame = 0;
   const showcase = document.querySelector(".showcase"), footer = document.querySelector("footer");
   const title = document.getElementById("projects-title");
+  const grid = document.querySelector(".grid");
   const fitRunway = () => {
     // "Our projects" shows on the first screen just under the mark's ink, the first row peeking below
     const big = logo.offsetWidth, tall = big * ASPECT;
     const inkBottom = logoTop(big) + (1 - INK_TOP) * tall;
     const gap = Math.min(40, Math.max(12, innerHeight * 0.03));
     hero.style.minHeight = "0";
-    hero.style.height = Math.max(0, inkBottom + gap - title.offsetTop) + "px";
+    // the heading takes the place the first row had; the row still peeks at least 80 px on short windows
+    const card = showcase.querySelector(".card");
+    const drop = card.getBoundingClientRect().top - title.getBoundingClientRect().top;
+    const room = Math.max(0, innerHeight - 80 - (inkBottom + gap + drop));
+    hero.style.height = Math.max(0, inkBottom + gap + Math.min(drop, room) - title.offsetTop) + "px";
     // and the section under it is tall enough for the second stop to be reached on any window
     const bar = 20 + 0.35 * Math.min(200, Math.max(140, innerWidth * 0.14));
     showcase.style.minHeight = Math.max(0, innerHeight - bar + 10 - footer.offsetHeight) + "px";
@@ -294,6 +305,8 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     root.style.setProperty("--dock", e.toFixed(4));
     root.style.setProperty("--dockw", docked + "px");
     logo.classList.toggle("docked", e > 0.98);
+    // frosted cards take no pointer or focus until they are clear
+    grid.inert = e < 0.98;
   };
   const queue = () => { if (!frame) frame = requestAnimationFrame(update); };
 
@@ -348,6 +361,29 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
   });
   fitRunway();
   update();
+
+  // GitHub stars, read live, kept for an hour per visitor
+  const fmt = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "k" : String(n);
+  document.querySelectorAll('.links a[href^="https://github.com/"]').forEach(async a => {
+    if (a.textContent.trim() !== "GitHub") return;
+    const repo = new URL(a.href).pathname.split("/").filter(Boolean).slice(0, 2).join("/");
+    const key = "stars:" + repo;
+    let n;
+    try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Date.now() - c.t < 3600e3) n = c.n; } catch {}
+    if (n === undefined) {
+      try {
+        const r = await fetch("https://api.github.com/repos/" + repo);
+        if (!r.ok) return;
+        n = (await r.json()).stargazers_count;
+        try { sessionStorage.setItem(key, JSON.stringify({ n, t: Date.now() })); } catch {}
+      } catch { return; }
+    }
+    if (typeof n !== "number") return;
+    const s = document.createElement("span");
+    s.className = "stars"; s.textContent = fmt(n);
+    a.setAttribute("aria-label", `GitHub, ${n} stars`);
+    a.append(s);
+  });
 
   calm.addEventListener("change", () => vids.forEach(v => calm.matches ? v.pause() : io.unobserve(v) || io.observe(v)));
 }
