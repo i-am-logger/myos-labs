@@ -21,8 +21,8 @@
   html, body { margin: 0; background: var(--bg); color: var(--ink); }
   body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: clip; }
   #field { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  .hero { position: relative; min-height: 78svh; display: grid; place-items: center; padding: 24px 16px 0; }
-  #logo > img, #logo > svg { width: min(78vw, 920px); height: auto; display: block; overflow: visible; }
+  .hero { position: relative; display: grid; place-items: center; padding: clamp(12px, 4vh, 48px) 16px clamp(4px, 1vh, 12px); }
+  #logo > img, #logo > svg { width: min(72vw, 640px, 70vh); height: auto; display: block; overflow: visible; }
   /* hover: the mark buzzes; Labs tilts, swells and buzzes hard */
   .hot .zap, .hot .swell { transform-box: fill-box; transform-origin: center; }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -46,9 +46,11 @@
   }
 
   /* showcase */
-  .showcase { position: relative; max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px) 56px; }
-  .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
-  .card { flex: 1 1 340px; max-width: 400px; min-width: 0; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line);
+  .showcase { position: relative; max-width: 1480px; margin: 0 auto; padding: 0 max(3vw, 16px) 28px; }
+  .grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 16px;
+          overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px 2px 8px; }
+  .grid::-webkit-scrollbar { display: none; }
+  .card { scroll-snap-align: start; min-width: 0; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line);
           border-radius: 16px; overflow: hidden; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
           transition: transform 180ms ease, border-color 180ms ease; }
   .card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--link) 45%, transparent); }
@@ -56,19 +58,27 @@
             background: color-mix(in srgb, var(--bg) 70%, transparent); border-bottom: 1px solid var(--line); }
   .visual picture { display: grid; place-items: center; width: 100%; height: 100%; }
   .visual video, .visual > img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .visual.contain video { object-fit: contain; background: #000; }
+  .visual.contain video, .visual.contain > picture > img { object-fit: contain; background: #000; }
+  .visual .film { width: 100%; height: 100%; object-fit: cover; display: block; }
   .visual .lockup { width: 62%; height: auto; max-height: 60%; }
   .visual { position: relative; }
   .visual .tile { position: absolute; top: 10%; left: 50%; height: 80%; width: auto; transform: translateX(-50%); border-radius: 14px; }
-  .visual pre { margin: 0; padding: 18px 22px; width: 100%; box-sizing: border-box; overflow: hidden;
-                font: 13.5px/1.55 ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace; color: var(--ink); }
+  .visual pre { margin: 0; padding: 14px 16px; width: 100%; box-sizing: border-box; overflow: hidden;
+                font: 12px/1.5 ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace; color: var(--ink); }
   .visual pre .c { color: var(--muted); opacity: .8; } .visual pre .k { color: var(--link); }
-  .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-  .body h3 { margin: 0; font-size: 22px; line-height: 1.15; letter-spacing: -0.01em; }
+  .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; font-size: 14.5px; line-height: 1.5; }
+  .body h3 { margin: 0; font-size: 20px; line-height: 1.15; letter-spacing: -0.01em; }
   .body p { margin: 0; color: var(--muted); }
   .links { margin-top: auto; padding-top: 6px; display: flex; gap: 16px; flex-wrap: wrap; }
   .links a { color: var(--link); text-decoration: none; font-weight: 600; }
   .links a:hover, .links a:focus-visible { text-decoration: underline; }
+  .nav { position: absolute; top: 40%; z-index: 2; width: 44px; height: 44px; border-radius: 50%;
+         border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 22px;
+         cursor: pointer; display: none; place-items: center; backdrop-filter: blur(6px); }
+  .nav:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  .nav.prev { left: 4px; } .nav.next { right: 4px; }
+  .showcase.overflows .nav { display: grid; }
+  .nav[disabled] { opacity: .35; cursor: default; }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
 
   footer {
@@ -88,6 +98,8 @@
   <section class="hero"><div id="logo"><img src="myos.svg" alt="m'yos Labs"></div></section>
 
   <section class="showcase" aria-label="Projects">
+    <button class="nav prev" type="button" aria-label="Previous projects">‹</button>
+    <button class="nav next" type="button" aria-label="Next projects">›</button>
     <div class="grid">
       <article class="card">
         <div class="visual"><pre aria-label="mynixos module API example"><span class="c"># Enable what you need</span>
@@ -115,8 +127,10 @@
 
       <article class="card">
         <div class="visual"><picture>
-          <source media="(prefers-color-scheme: dark)" srcset="projects/baud-dark.svg">
-          <img class="lockup" src="projects/baud-light.svg" alt="baud"></picture></div>
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="projects/baud-dark.svg">
+          <source media="(prefers-reduced-motion: reduce)" srcset="projects/baud-light.svg">
+          <source media="(prefers-color-scheme: dark)" srcset="projects/baud-plasma-dark.svg">
+          <img class="film" src="projects/baud-plasma-light.svg" alt="baud"></picture></div>
         <div class="body">
           <h3>baud</h3>
           <p>The terminal with character. A terminal emulator for macOS and Linux: every character a program sends, on your screen, drawn right and in time.</p>
@@ -173,6 +187,23 @@ fetch("myos.svg").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     }
   }, { threshold: 0.35 });
   vids.forEach(v => io.observe(v));
+
+  // slider arrows only when the row overflows its width
+  const sc = document.querySelector(".showcase"), row = sc.querySelector(".grid");
+  const [prev, next] = sc.querySelectorAll(".nav");
+  const step = () => (row.querySelector(".card")?.getBoundingClientRect().width || 260) + 16;
+  const sync = () => {
+    const over = row.scrollWidth > row.clientWidth + 2;
+    sc.classList.toggle("overflows", over);
+    prev.disabled = row.scrollLeft <= 2;
+    next.disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 2;
+  };
+  prev.addEventListener("click", () => row.scrollBy({ left: -step(), behavior: calm.matches ? "auto" : "smooth" }));
+  next.addEventListener("click", () => row.scrollBy({ left: step(), behavior: calm.matches ? "auto" : "smooth" }));
+  row.addEventListener("keydown", e => { if (e.key === "ArrowRight") next.click(); if (e.key === "ArrowLeft") prev.click(); });
+  row.addEventListener("scroll", sync, { passive: true });
+  const rowObs = new ResizeObserver(sync); rowObs.observe(row);
+  sync();
   calm.addEventListener("change", () => vids.forEach(v => calm.matches ? v.pause() : io.unobserve(v) || io.observe(v)));
 }
 </script>
